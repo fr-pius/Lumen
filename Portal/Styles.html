@@ -226,4 +226,26 @@
     .tab { padding: 10px; }
     h2 { font-size: 32px; }
   }
+
+  .app-shell { min-height: 100vh; background: var(--paper); }
+  .app-header {
+    min-height: 74px; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 16px clamp(20px, 5vw, 64px); background: var(--white);
+    border-bottom: 1px solid var(--line);
+  }
+  .app-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--olive-dark); }
+  .app-brand .monogram { margin: 0; }
+  .logout-button {
+    border: 1px solid var(--line); background: transparent; border-radius: 7px;
+    padding: 10px 16px; color: var(--olive-dark); font-size: 13px; font-weight: 700;
+  }
+  .logout-button:hover { background: #f0eee7; }
+  .app-content { max-width: 900px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) 24px; }
+  .app-content h2 { margin-bottom: 10px; }
+  .coming-soon {
+    display: flex; align-items: flex-start; gap: 12px; margin-top: 34px;
+    padding: 22px; background: var(--white); border: 1px solid var(--line); border-radius: 12px;
+    color: var(--olive-dark); line-height: 1.6;
+  }
+  .coming-soon p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 </style>

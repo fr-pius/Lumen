@@ -17,7 +17,8 @@ const PORTAL_HEADERS = {
   'Usuários': ['ID','Nome','E-mail','Telefone','Estado','Data da solicitação','E-mail confirmado em','Aprovado em','Aprovado por','Expira em','Observações'],
   'Permissões': ['E-mail','Operação','Permitido','Concedido por','Concedido em','Expira em','Observações'],
   'Histórico': ['Data e hora','Autor','Ação','Alvo','Detalhes'],
-  'Códigos': ['E-mail','Finalidade','Hash do código','Criado em','Expira em','Tentativas','Consumido em','Nome temporário','Telefone temporário'],
+  'Códigos': ['E-mail','Finalidade','Hash do código','Criado em','Expira em','Tentativas','Consumido em','Nome temporário','Telefone temporário','Hash do convite'],
+  'Convites': ['Hash do convite','E-mail convidado','Criado por','Criado em','Expira em','Utilizado em','Revogado em'],
   'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em']
 };
 
@@ -67,7 +68,7 @@ function verificarConfiguracaoPortal_() {
   return { configurado: true, planilhaUrl: ss.getUrl(), administrador: admin, abas: ss.getSheets().map(s => s.getName()) };
 }
 
-function portalSolicitarCadastro(dados) {
+function portalSolicitarCadastro(dados, convite) {
   const nome = String(dados && dados.nome || '').trim().replace(/\s+/g, ' ');
   const email = normalizarEmailPortal_(dados && dados.email);
   const telefone = String(dados && dados.telefone || '').trim().slice(0, 40);
@@ -75,6 +76,7 @@ function portalSolicitarCadastro(dados) {
   if (!emailValidoPortal_(email)) throw new Error('Informe um endereço de e-mail válido.');
 
   const ss = obterPlanilhaPortal_();
+  const conviteValido = obterConviteValidoPortal_(convite, email);
   const users = ss.getSheetByName('Usuários');
   const existing = localizarLinhaEmailPortal_(users, email);
   if (existing) {
@@ -84,7 +86,7 @@ function portalSolicitarCadastro(dados) {
     throw new Error('Este e-mail possui um cadastro anterior. Entre em contato com a administração.');
   }
 
-  const code = criarCodigoPortal_(email, 'CADASTRO', nome, telefone);
+  const code = criarCodigoPortal_(email, 'CADASTRO_CONVITE', nome, telefone, conviteValido.hash);
   enviarCodigoPortal_(email, code, 'confirmar sua solicitação de cadastro');
   return { ok: true, mensagem: 'Enviamos um código de confirmação para o endereço informado.' };
 }
@@ -101,19 +103,109 @@ function portalConfirmarCadastro(emailInformado, codigoInformado) {
     const codes = ss.getSheetByName('Códigos');
     const row = localizarCodigoPortal_(codes, email, 'CADASTRO_CONVITE');
     validarCodigoPortal_(codes, row, email, 'CADASTRO_CONVITE', code);
-    const values = codes.getRange(row, 1, 1, 9).getValues()[0];
+    const values = codes.getRange(row, 1, 1, 10).getValues()[0];
+    const inviteSheet = ss.getSheetByName('Convites');
+    const inviteRow = localizarConviteHashPortal_(inviteSheet, values[9], email);
+    if (!inviteRow) throw new Error('O convite expirou, foi revogado ou já foi utilizado. Solicite novo convite à administração.');
     const users = ss.getSheetByName('Usuários');
     if (localizarLinhaEmailPortal_(users, email)) {
       codes.getRange(row, 7).setValue(new Date());
       throw new Error('Já existe um cadastro associado a este e-mail.');
     }
-    users.appendRow([Utilities.getUuid(), values[7], email, values[8], 'Pendente', new Date(), new Date(), '', '', '', '']);
-    codes.getRange(row, 7).setValue(new Date());
-    registrarHistoricoPortal_(ss, email, 'CADASTRO SOLICITADO', email, 'E-mail confirmado; aguardando análise administrativa.');
-    return { ok: true, mensagem: 'E-mail confirmado. Sua solicitação aguarda aprovação da administração.' };
+    const inviteData = inviteSheet.getRange(inviteRow, 1, 1, 7).getValues()[0];
+    const now = new Date();
+    users.appendRow([Utilities.getUuid(), values[7], email, values[8], 'Ativo', now, now, now, inviteData[2], '', 'Cadastro inicial por convite; permissões básicas.']);
+    codes.getRange(row, 7).setValue(now);
+    inviteSheet.getRange(inviteRow, 6).setValue(now);
+    registrarHistoricoPortal_(ss, email, 'CADASTRO POR CONVITE', email, 'E-mail confirmado; acesso básico ativado.');
+    return { ok: true, mensagem: 'E-mail confirmado. Seu cadastro básico está ativo; entre com seu e-mail para acessar o portal.' };
   } finally {
     lock.releaseLock();
   }
+}
+
+function portalValidarConvite(token) {
+  const raw = String(token || '').trim();
+  if (raw.length < 40 || raw.length > 200) return { valido: false };
+  const sheet = obterPlanilhaPortal_().getSheetByName('Convites');
+  const row = localizarConviteHashPortal_(sheet, hashPortal_(raw), '');
+  if (!row) return { valido: false };
+  const r = sheet.getRange(row, 1, 1, 7).getValues()[0];
+  return { valido: true, email: r[1], expiraEm: r[4] instanceof Date ? r[4].toISOString() : '' };
+}
+
+function portalAdminCriarConvite(tokenSessao, emailInformado, horasValidade) {
+  const admin = validarAdministradorPortal_(tokenSessao);
+  const email = normalizarEmailPortal_(emailInformado);
+  if (!emailValidoPortal_(email)) throw new Error('Informe o e-mail do fiel convidado.');
+  const hours = Math.max(1, Math.min(168, Math.floor(Number(horasValidade) || 72)));
+  const ss = obterPlanilhaPortal_();
+  const users = ss.getSheetByName('Usuários');
+  const existing = localizarLinhaEmailPortal_(users, email);
+  if (existing && String(users.getRange(existing, 5).getValue()) === 'Ativo') throw new Error('Este e-mail já possui cadastro ativo.');
+  const raw = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+  const hash = hashPortal_(raw);
+  const expiry = new Date(Date.now() + hours * 3600000);
+  ss.getSheetByName('Convites').appendRow([hash, email, admin.email, new Date(), expiry, '', '']);
+  const url = ScriptApp.getService().getUrl() + '?convite=' + encodeURIComponent(raw);
+  MailApp.sendEmail({to: email, subject: 'Convite — Portal da Comunidade', name: PORTAL_CONFIG.APP_NAME,
+    body: 'Você foi convidado a ingressar no Portal da Comunidade do Mosteiro da Santa Cruz.\n\nUse este link para realizar seu cadastro básico:\n' + url + '\n\nO convite é pessoal, de uso único e expira em ' + expiry.toLocaleString('pt-BR') + '. Se não esperava este convite, ignore esta mensagem.'});
+  registrarHistoricoPortal_(ss, admin.email, 'CONVITE CRIADO', email, 'Validade: ' + hours + ' horas.');
+  return {ok:true, mensagem:'Convite enviado para ' + email + '.', expiraEm:expiry.toISOString()};
+}
+
+function portalAdminListarConvites(tokenSessao) {
+  validarAdministradorPortal_(tokenSessao);
+  const sheet = obterPlanilhaPortal_().getSheetByName('Convites');
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2,1,last-1,7).getValues().map(r=>({
+    hash:r[0], email:r[1], criadoPor:r[2],
+    criadoEm:r[3] instanceof Date ? r[3].toISOString() : '',
+    expiraEm:r[4] instanceof Date ? r[4].toISOString() : '',
+    utilizado:!!r[5], revogado:!!r[6]
+  })).reverse().slice(0,50);
+}
+
+function portalAdminRevogarConvite(tokenSessao, hash) {
+  const admin = validarAdministradorPortal_(tokenSessao);
+  const sheet = obterPlanilhaPortal_().getSheetByName('Convites');
+  const row = localizarConviteHashPortal_(sheet, String(hash || ''), '');
+  if (!row) throw new Error('Convite não encontrado, expirado ou já encerrado.');
+  const data = sheet.getRange(row,1,1,7).getValues()[0];
+  sheet.getRange(row,7).setValue(new Date());
+  registrarHistoricoPortal_(obterPlanilhaPortal_(),admin.email,'CONVITE REVOGADO',data[1],'Convite revogado pela administração.');
+  return {ok:true};
+}
+
+function validarAdministradorPortal_(token) {
+  const user = validarSessaoPortal_(token);
+  const configured = normalizarEmailPortal_(PropertiesService.getScriptProperties().getProperty(PORTAL_CONFIG.ADMIN_PROPERTY));
+  if (!user || !configured || user.email !== configured) throw new Error('Operação reservada à administração.');
+  return user;
+}
+
+function obterConviteValidoPortal_(token, email) {
+  const raw = String(token || '').trim();
+  if (raw.length < 40 || raw.length > 200) throw new Error('O cadastro só pode ser iniciado por um convite válido.');
+  const sheet = obterPlanilhaPortal_().getSheetByName('Convites');
+  const row = localizarConviteHashPortal_(sheet, hashPortal_(raw), email);
+  if (!row) throw new Error('Convite inválido, expirado, revogado ou destinado a outro e-mail.');
+  return {hash:hashPortal_(raw), row:row};
+}
+
+function localizarConviteHashPortal_(sheet, hash, email) {
+  if (!hash) return 0;
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const rows = sheet.getRange(2,1,last-1,7).getValues();
+  for (let i=rows.length-1;i>=0;i--) {
+    const r=rows[i];
+    if (r[0] !== hash || (email && normalizarEmailPortal_(r[1]) !== email)) continue;
+    if (r[5] || r[6] || !(r[4] instanceof Date) || r[4].getTime() <= Date.now()) return 0;
+    return i+2;
+  }
+  return 0;
 }
 
 function portalSolicitarLogin(emailInformado) {
@@ -157,7 +249,8 @@ function portalConfirmarLogin(emailInformado, codigoInformado) {
 function portalObterInicio(token) {
   const user = validarSessaoPortal_(token);
   if (!user) return { autenticado: false };
-  return { autenticado: true, usuario: { nome: user.nome, email: user.email }, mensagem: 'Sua sessão está válida. Os serviços da comunidade serão adicionados aqui.' };
+  const admin = normalizarEmailPortal_(PropertiesService.getScriptProperties().getProperty(PORTAL_CONFIG.ADMIN_PROPERTY)) === user.email;
+  return { autenticado: true, usuario: { nome: user.nome, email: user.email }, administrador: admin, mensagem: 'Sua sessão está válida. Você tem acesso à área básica da comunidade.' };
 }
 
 function portalEncerrarSessao(token) {
@@ -194,7 +287,7 @@ function criarOuAtualizarAbaPortal_(ss, name, headers) {
   sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e9e2c9');
 }
 
-function criarCodigoPortal_(email, purpose, nome, telefone) {
+function criarCodigoPortal_(email, purpose, nome, telefone, inviteHash) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -202,7 +295,7 @@ function criarCodigoPortal_(email, purpose, nome, telefone) {
     const now = Date.now();
     const last = sheet.getLastRow();
     if (last >= 2) {
-      const rows = sheet.getRange(2, 1, last - 1, 9).getValues();
+      const rows = sheet.getRange(2, 1, last - 1, 10).getValues();
       let recent = 0, latest = 0, globalRecent = 0;
       rows.forEach(r => {
         const created = r[3] instanceof Date ? r[3].getTime() : 0;
@@ -221,7 +314,7 @@ function criarCodigoPortal_(email, purpose, nome, telefone) {
     const code = String(parseInt(randomHex, 16) % 100000000).padStart(8, '0');
     const pepper = PropertiesService.getScriptProperties().getProperty(PORTAL_CONFIG.SECRET_PROPERTY);
     if (!pepper) throw new Error('Configuração de segurança incompleta. Contate a administração.');
-    sheet.appendRow([email, purpose, hashPortal_(email + '|' + purpose + '|' + code + '|' + pepper), new Date(), new Date(now + PORTAL_CONFIG.CODE_TTL_MINUTES * 60000), 0, '', nome, telefone]);
+    sheet.appendRow([email, purpose, hashPortal_(email + '|' + purpose + '|' + code + '|' + pepper), new Date(), new Date(now + PORTAL_CONFIG.CODE_TTL_MINUTES * 60000), 0, '', nome, telefone, inviteHash || '']);
     return code;
   } finally {
     lock.releaseLock();
@@ -240,7 +333,7 @@ function enviarCodigoPortal_(email, code, finalidade) {
 function localizarCodigoPortal_(sheet, email, purpose) {
   const last = sheet.getLastRow();
   if (last < 2) throw new Error('Código inválido ou expirado.');
-  const rows = sheet.getRange(2, 1, last - 1, 9).getValues();
+  const rows = sheet.getRange(2, 1, last - 1, 10).getValues();
   for (let i = rows.length - 1; i >= 0; i--) {
     if (rows[i][0] === email && rows[i][1] === purpose && !rows[i][6]) return i + 2;
   }
@@ -248,7 +341,7 @@ function localizarCodigoPortal_(sheet, email, purpose) {
 }
 
 function validarCodigoPortal_(sheet, row, email, purpose, code) {
-  const r = sheet.getRange(row, 1, 1, 9).getValues()[0];
+  const r = sheet.getRange(row, 1, 1, 10).getValues()[0];
   if (r[6]) throw new Error('Código já utilizado.');
   if (!(r[4] instanceof Date) || r[4].getTime() < Date.now()) throw new Error('Código expirado.');
   const attempts = Number(r[5] || 0);

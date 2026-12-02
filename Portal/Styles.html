@@ -18,7 +18,7 @@
     color: var(--ink);
     background: var(--paper);
   }
-  button, input { font: inherit; }
+  button, input, select { font: inherit; }
   button { cursor: pointer; }
   .page-shell {
     min-height: 100vh;
@@ -149,7 +149,7 @@
     font-size: 14px;
     transition: border-color .15s, box-shadow .15s;
   }
-  input:focus {
+  input:focus, select:focus {
     border-color: #849174;
     box-shadow: 0 0 0 3px rgba(82,96,71,.12);
   }
@@ -249,3 +249,9 @@
   }
   .coming-soon p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 </style>
+
+  .invite-list { margin-top: 30px; }
+  .invite-list h3 { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; color: var(--olive-dark); }
+  .invite-item { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; border-bottom:1px solid var(--line); }
+  .invite-item strong { color:var(--ink); font-size:14px; overflow-wrap:anywhere; }
+  .invite-item p { margin:6px 0 0; color:var(--muted); font-size:12px; }

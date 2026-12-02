@@ -28,14 +28,9 @@
           <span>Mosteiro da Santa Cruz</span>
         </div>
 
-        <div class="tabs" role="tablist" aria-label="Acesso ao portal">
-          <button class="tab active" id="loginTab" type="button" role="tab" aria-selected="true" onclick="mostrarAba('login')">Entrar</button>
-          <button class="tab" id="registerTab" type="button" role="tab" aria-selected="false" onclick="mostrarAba('cadastro')">Solicitar cadastro</button>
-        </div>
-
         <div id="loginView" class="form-view">
           <p class="eyebrow dark">Acesso da comunidade</p>
-          <h2 id="access-title">Bem-vindo</h2>
+          <h2>Bem-vindo</h2>
           <p class="form-intro">Entre com o e-mail confirmado no seu cadastro. Enviaremos um código temporário.</p>
           <form id="loginForm" onsubmit="enviarLogin(event)">
             <label for="loginEmail">E-mail</label>
@@ -44,33 +39,31 @@
           </form>
           <div id="loginCodeBox" class="code-box hidden">
             <label for="loginCode">Código recebido por e-mail</label>
-            <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
+            <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
             <button class="primary-button" type="button" onclick="confirmarLogin()">Confirmar e entrar</button>
           </div>
-          <p class="privacy-note">Seu cadastro precisa estar aprovado pela administração para acessar os serviços.</p>
+          <p class="privacy-note">O cadastro é feito somente por convite enviado pela administração.</p>
         </div>
-
-        <div id="registerView" class="form-view hidden">
-          <p class="eyebrow dark">Faça parte do portal</p>
-          <h2>Solicitar cadastro</h2>
-          <p class="form-intro">Preencha os dados para enviar sua solicitação à administração.</p>
-          <form id="registerForm" onsubmit="enviarCadastro(event)">
-            <label for="registerName">Nome completo</label>
-            <input id="registerName" name="nome" type="text" autocomplete="name" maxlength="120" placeholder="Seu nome" required>
-            <label for="registerEmail">E-mail</label>
-            <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
-            <label for="registerPhone">Telefone <span class="optional">(opcional)</span></label>
-            <input id="registerPhone" name="telefone" type="tel" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
-            <button class="primary-button" type="submit">Enviar solicitação</button>
+        <div id="inviteView" class="form-view hidden">
+          <p class="eyebrow dark">Convite pessoal</p>
+          <h2>Ingresso na comunidade</h2>
+          <p id="inviteIntro" class="form-intro">Este convite é pessoal e temporário. Confirme seus dados para criar o acesso básico.</p>
+          <form id="inviteForm" onsubmit="enviarCadastro(event)">
+            <label for="inviteName">Nome completo</label>
+            <input id="inviteName" name="nome" type="text" autocomplete="name" maxlength="120" placeholder="Seu nome" required>
+            <label for="inviteEmail">E-mail convidado</label>
+            <input id="inviteEmail" name="email" type="email" autocomplete="email" readonly required>
+            <label for="invitePhone">Telefone <span class="optional">(opcional)</span></label>
+            <input id="invitePhone" name="telefone" type="tel" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
+            <button class="primary-button" type="submit">Enviar código de confirmação</button>
           </form>
-          <div id="registerCodeBox" class="code-box hidden">
-            <label for="registerCode">Código de confirmação recebido</label>
-            <input id="registerCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
-            <button class="primary-button" type="button" onclick="confirmarCadastro()">Confirmar e enviar cadastro</button>
+          <div id="inviteCodeBox" class="code-box hidden">
+            <label for="inviteCode">Código recebido por e-mail</label>
+            <input id="inviteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
+            <button class="primary-button" type="button" onclick="confirmarCadastro()">Confirmar e criar acesso</button>
           </div>
-          <p class="privacy-note">A confirmação do e-mail não aprova automaticamente o cadastro. A administração analisará a solicitação.</p>
+          <p class="privacy-note">Após confirmar o e-mail, o convite será consumido e seu acesso básico ficará ativo.</p>
         </div>
-
         <div id="message" class="message hidden" role="status" aria-live="polite"></div>
         <p class="footer-note">Portal da Comunidade · <span id="year"></span></p>
       </div>
@@ -90,6 +83,19 @@
         <span class="feature-mark">✦</span>
         <div><strong>Serviços da comunidade</strong><p>As áreas de confissões, notícias, eventos e catequese serão acrescentadas nas próximas etapas.</p></div>
       </div>
+    </section>
+    <section id="adminPanel" class="app-content hidden">
+      <p class="eyebrow dark">Administração</p>
+      <h2>Convites da comunidade</h2>
+      <p class="form-intro">Gere convites pessoais para fiéis conhecidos. O link será enviado ao e-mail informado e expirará no prazo escolhido.</p>
+      <form id="inviteAdminForm" onsubmit="criarConviteAdmin(event)">
+        <label for="adminInviteEmail">E-mail do fiel</label>
+        <input id="adminInviteEmail" type="email" autocomplete="email" required placeholder="fiel@exemplo.com">
+        <label for="adminInviteHours">Validade do convite</label>
+        <select id="adminInviteHours"><option value="24">24 horas</option><option value="72" selected>3 dias</option><option value="168">7 dias</option></select>
+        <button class="primary-button" type="submit">Gerar e enviar convite</button>
+      </form>
+      <div id="adminInviteList" class="invite-list"></div>
     </section>
   </main>
 

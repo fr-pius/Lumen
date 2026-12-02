@@ -65,6 +65,13 @@ function configurarPortal(emailAdministrador) {
     'Hash da sessão', 'E-mail', 'Criada em', 'Expira em', 'Revogada em'
   ]);
 
+  // A planilha recém-criada traz uma aba "Sheet1"; removemos a aba vazia
+  // depois de criar as abas próprias do portal.
+  const defaultSheet = spreadsheet.getSheetByName('Sheet1');
+  if (defaultSheet && spreadsheet.getSheets().length > 1) {
+    spreadsheet.deleteSheet(defaultSheet);
+  }
+
   properties.setProperty(PORTAL_CONFIG.DATABASE_PROPERTY, spreadsheet.getId());
   properties.setProperty(PORTAL_CONFIG.ADMIN_PROPERTY, email);
 

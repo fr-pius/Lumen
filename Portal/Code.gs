@@ -45,6 +45,11 @@ function configurarPortal_() {
 
   props.setProperty(PORTAL_CONFIG.DATABASE_PROPERTY, ss.getId());
   props.setProperty(PORTAL_CONFIG.ADMIN_PROPERTY, email);
+  const adminUsers = ss.getSheetByName('Usuários');
+  if (!localizarLinhaEmailPortal_(adminUsers, email)) {
+    const now = new Date();
+    adminUsers.appendRow([Utilities.getUuid(), 'Administrador do Portal', email, '', 'Ativo', now, now, now, email, '', 'Conta administrativa inicial.']);
+  }
   if (!props.getProperty(PORTAL_CONFIG.SECRET_PROPERTY)) {
     props.setProperty(PORTAL_CONFIG.SECRET_PROPERTY, Utilities.getUuid() + Utilities.getUuid());
   }

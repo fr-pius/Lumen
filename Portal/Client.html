@@ -2,21 +2,36 @@
   const PORTAL_SESSION_KEY = 'portalComunidade.session';
   let emailCadastroAtual = '';
   let emailLoginAtual = '';
+  let conviteAtual = '';
 
   document.getElementById('year').textContent = new Date().getFullYear();
-  document.addEventListener('DOMContentLoaded', verificarSessaoSalva);
+  document.addEventListener('DOMContentLoaded', iniciarPortal);
 
-  function mostrarAba(aba) {
-    const login = aba === 'login';
-    document.getElementById('loginView').classList.toggle('hidden', !login);
-    document.getElementById('registerView').classList.toggle('hidden', login);
-    document.getElementById('loginTab').classList.toggle('active', login);
-    document.getElementById('registerTab').classList.toggle('active', !login);
-    document.getElementById('loginTab').setAttribute('aria-selected', String(login));
-    document.getElementById('registerTab').setAttribute('aria-selected', String(!login));
-    document.getElementById('loginCodeBox').classList.add('hidden');
-    document.getElementById('registerCodeBox').classList.add('hidden');
-    limparMensagem();
+  function iniciarPortal() {
+    const params = new URLSearchParams(window.location.search);
+    conviteAtual = params.get('convite') || '';
+    if (!conviteAtual) { verificarSessaoSalva(); return; }
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.valido) {
+          mostrarMensagem('Este convite é inválido, expirou ou já foi utilizado. Solicite outro à administração.');
+          document.getElementById('inviteView').classList.add('hidden');
+          document.getElementById('loginView').classList.remove('hidden');
+          return;
+        }
+        emailCadastroAtual = String(result.email || '').toLowerCase();
+        document.getElementById('inviteEmail').value = emailCadastroAtual;
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('inviteView').classList.remove('hidden');
+        if (result.expiraEm) {
+          document.getElementById('inviteIntro').textContent = 'Convite válido até ' + new Date(result.expiraEm).toLocaleString('pt-BR') + '. Confirme seus dados para criar o acesso básico.';
+        }
+      })
+      .withFailureHandler(function() {
+        mostrarMensagem('Não foi possível verificar o convite. Tente novamente mais tarde.');
+        document.getElementById('inviteView').classList.add('hidden');
+      })
+      .portalValidarConvite(conviteAtual);
   }
 
   function mostrarMensagem(texto) {
@@ -39,9 +54,7 @@
         if (result && result.autenticado) abrirArea(result);
         else localStorage.removeItem(PORTAL_SESSION_KEY);
       })
-      .withFailureHandler(function() {
-        // Mantém o token para nova tentativa se houver falha temporária de rede.
-      })
+      .withFailureHandler(function() {})
       .portalObterInicio(token);
   }
 
@@ -49,34 +62,31 @@
     event.preventDefault();
     limparMensagem();
     const dados = {
-      nome: document.getElementById('registerName').value,
-      email: document.getElementById('registerEmail').value,
-      telefone: document.getElementById('registerPhone').value
+      nome: document.getElementById('inviteName').value,
+      email: document.getElementById('inviteEmail').value,
+      telefone: document.getElementById('invitePhone').value
     };
     emailCadastroAtual = dados.email.trim().toLowerCase();
     google.script.run
       .withSuccessHandler(function(result) {
-        document.getElementById('registerCodeBox').classList.remove('hidden');
+        document.getElementById('inviteCodeBox').classList.remove('hidden');
         mostrarMensagem(result.mensagem || 'Confira seu e-mail e informe o código recebido.');
       })
-      .withFailureHandler(function(error) {
-        mostrarMensagem(mensagemErro(error));
-      })
-      .portalSolicitarCadastro(dados);
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .portalSolicitarCadastro(dados, conviteAtual);
   }
 
   function confirmarCadastro() {
-    const code = document.getElementById('registerCode').value;
+    const code = document.getElementById('inviteCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
-        document.getElementById('registerCodeBox').classList.add('hidden');
-        document.getElementById('registerForm').reset();
-        document.getElementById('registerCode').value = '';
-        mostrarMensagem(result.mensagem || 'Solicitação enviada para análise.');
+        document.getElementById('inviteCodeBox').classList.add('hidden');
+        document.getElementById('inviteForm').reset();
+        document.getElementById('inviteCode').value = '';
+        conviteAtual = '';
+        mostrarMensagem(result.mensagem || 'Cadastro básico concluído. Já pode entrar no portal.');
       })
-      .withFailureHandler(function(error) {
-        mostrarMensagem(mensagemErro(error));
-      })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarCadastro(emailCadastroAtual, code);
   }
 
@@ -88,9 +98,7 @@
         document.getElementById('loginCodeBox').classList.remove('hidden');
         mostrarMensagem(result.mensagem || 'Se o cadastro estiver ativo, receberá um código por e-mail.');
       })
-      .withFailureHandler(function(error) {
-        mostrarMensagem(mensagemErro(error));
-      })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
       .portalSolicitarLogin(emailLoginAtual);
   }
 
@@ -98,27 +106,17 @@
     const code = document.getElementById('loginCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
-        if (!result || !result.token) {
-          mostrarMensagem('Não foi possível iniciar a sessão.');
-          return;
-        }
+        if (!result || !result.token) { mostrarMensagem('Não foi possível iniciar a sessão.'); return; }
         localStorage.setItem(PORTAL_SESSION_KEY, result.token);
         google.script.run
           .withSuccessHandler(function(home) {
             if (home && home.autenticado) abrirArea(home);
-            else {
-              localStorage.removeItem(PORTAL_SESSION_KEY);
-              mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.');
-            }
+            else { localStorage.removeItem(PORTAL_SESSION_KEY); mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.'); }
           })
-          .withFailureHandler(function(error) {
-            mostrarMensagem(mensagemErro(error));
-          })
+          .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
           .portalObterInicio(result.token);
       })
-      .withFailureHandler(function(error) {
-        mostrarMensagem(mensagemErro(error));
-      })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarLogin(emailLoginAtual, code);
   }
 
@@ -128,6 +126,76 @@
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
+    if (result.administrador) {
+      document.getElementById('adminPanel').classList.remove('hidden');
+      carregarConvitesAdmin();
+    }
+  }
+
+  function criarConviteAdmin(event) {
+    event.preventDefault();
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const email = document.getElementById('adminInviteEmail').value.trim().toLowerCase();
+    const hours = document.getElementById('adminInviteHours').value;
+    google.script.run
+      .withSuccessHandler(function(result) {
+        mostrarMensagem(result.mensagem || 'Convite enviado.');
+        document.getElementById('inviteAdminForm').reset();
+        carregarConvitesAdmin();
+      })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .portalAdminCriarConvite(token, email, hours);
+  }
+
+  function carregarConvitesAdmin() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    google.script.run
+      .withSuccessHandler(renderizarConvitesAdmin)
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .portalAdminListarConvites(token);
+  }
+
+  function renderizarConvitesAdmin(items) {
+    const container = document.getElementById('adminInviteList');
+    container.replaceChildren();
+    const title = document.createElement('h3');
+    title.textContent = 'Convites recentes';
+    container.appendChild(title);
+    if (!items || !items.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Ainda não há convites.';
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(function(item) {
+      const card = document.createElement('div');
+      card.className = 'invite-item';
+      const info = document.createElement('div');
+      const email = document.createElement('strong');
+      email.textContent = item.email;
+      const details = document.createElement('p');
+      details.textContent = item.utilizado ? 'Utilizado' : item.revogado ? 'Revogado' : (item.expiraEm && new Date(item.expiraEm).getTime() < Date.now() ? 'Expirado' : 'Válido até ' + (item.expiraEm ? new Date(item.expiraEm).toLocaleString('pt-BR') : '—'));
+      info.append(email, details);
+      card.appendChild(info);
+      const active = !item.utilizado && !item.revogado && item.expiraEm && new Date(item.expiraEm).getTime() > Date.now();
+      if (active) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'logout-button';
+        button.textContent = 'Revogar';
+        button.addEventListener('click', function() { revogarConviteAdmin(item.hash); });
+        card.appendChild(button);
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function revogarConviteAdmin(hash) {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    google.script.run
+      .withSuccessHandler(function() { mostrarMensagem('Convite revogado.'); carregarConvitesAdmin(); })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .portalAdminRevogarConvite(token, hash);
   }
 
   function sairPortal() {
@@ -143,6 +211,6 @@
 
   function mensagemErro(error) {
     const message = error && error.message ? error.message : String(error || 'Erro desconhecido.');
-    return message.replace(/^Exception:\s*/, '');
+    return message.replace(/^Exception:\\s*/, '');
   }
 </script>

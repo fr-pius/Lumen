@@ -7,7 +7,7 @@
   <?!= include('Styles'); ?>
 </head>
 <body>
-  <main class="page-shell">
+  <main id="authShell" class="page-shell">
     <section class="welcome-panel">
       <div class="monogram" aria-hidden="true">✠</div>
       <p class="eyebrow">Mosteiro da Santa Cruz</p>
@@ -36,20 +36,17 @@
         <div id="loginView" class="form-view">
           <p class="eyebrow dark">Acesso da comunidade</p>
           <h2 id="access-title">Bem-vindo</h2>
-          <p class="form-intro">Entre com o e-mail confirmado no seu cadastro.</p>
-
+          <p class="form-intro">Entre com o e-mail confirmado no seu cadastro. Enviaremos um código temporário.</p>
           <form id="loginForm" onsubmit="enviarLogin(event)">
             <label for="loginEmail">E-mail</label>
             <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
             <button class="primary-button" type="submit">Enviar código de acesso</button>
           </form>
-
-          <div id="codeBox" class="code-box hidden">
+          <div id="loginCodeBox" class="code-box hidden">
             <label for="loginCode">Código recebido por e-mail</label>
-            <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+            <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
             <button class="primary-button" type="button" onclick="confirmarLogin()">Confirmar e entrar</button>
           </div>
-
           <p class="privacy-note">Seu cadastro precisa estar aprovado pela administração para acessar os serviços.</p>
         </div>
 
@@ -57,20 +54,21 @@
           <p class="eyebrow dark">Faça parte do portal</p>
           <h2>Solicitar cadastro</h2>
           <p class="form-intro">Preencha os dados para enviar sua solicitação à administração.</p>
-
           <form id="registerForm" onsubmit="enviarCadastro(event)">
             <label for="registerName">Nome completo</label>
             <input id="registerName" name="nome" type="text" autocomplete="name" maxlength="120" placeholder="Seu nome" required>
-
             <label for="registerEmail">E-mail</label>
             <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
-
             <label for="registerPhone">Telefone <span class="optional">(opcional)</span></label>
             <input id="registerPhone" name="telefone" type="tel" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
-
             <button class="primary-button" type="submit">Enviar solicitação</button>
           </form>
-          <p class="privacy-note">A solicitação será analisada. O cadastro não concede acesso automaticamente.</p>
+          <div id="registerCodeBox" class="code-box hidden">
+            <label for="registerCode">Código de confirmação recebido</label>
+            <input id="registerCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
+            <button class="primary-button" type="button" onclick="confirmarCadastro()">Confirmar e enviar cadastro</button>
+          </div>
+          <p class="privacy-note">A confirmação do e-mail não aprova automaticamente o cadastro. A administração analisará a solicitação.</p>
         </div>
 
         <div id="message" class="message hidden" role="status" aria-live="polite"></div>
@@ -78,6 +76,23 @@
       </div>
     </section>
   </main>
+
+  <main id="appShell" class="app-shell hidden">
+    <header class="app-header">
+      <div class="app-brand"><span class="monogram small">✠</span><span>Portal da Comunidade</span></div>
+      <button class="logout-button" type="button" onclick="sairPortal()">Sair</button>
+    </header>
+    <section class="app-content">
+      <p class="eyebrow dark">Área reservada</p>
+      <h2 id="appGreeting">Bem-vindo</h2>
+      <p id="appMessage" class="form-intro">Sua sessão está ativa.</p>
+      <div class="coming-soon">
+        <span class="feature-mark">✦</span>
+        <div><strong>Serviços da comunidade</strong><p>As áreas de confissões, notícias, eventos e catequese serão acrescentadas nas próximas etapas.</p></div>
+      </div>
+    </section>
+  </main>
+
   <?!= include('Client'); ?>
 </body>
 </html>

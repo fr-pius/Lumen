@@ -1,0 +1,39 @@
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  function mostrarAba(aba) {
+    const login = aba === 'login';
+    document.getElementById('loginView').classList.toggle('hidden', !login);
+    document.getElementById('registerView').classList.toggle('hidden', login);
+    document.getElementById('loginTab').classList.toggle('active', login);
+    document.getElementById('registerTab').classList.toggle('active', !login);
+    document.getElementById('loginTab').setAttribute('aria-selected', String(login));
+    document.getElementById('registerTab').setAttribute('aria-selected', String(!login));
+    limparMensagem();
+  }
+
+  function mostrarMensagem(texto) {
+    const message = document.getElementById('message');
+    message.textContent = texto;
+    message.classList.remove('hidden');
+  }
+
+  function limparMensagem() {
+    document.getElementById('message').classList.add('hidden');
+    document.getElementById('message').textContent = '';
+  }
+
+  function enviarLogin(event) {
+    event.preventDefault();
+    mostrarMensagem('A tela de login está sendo preparada. A autenticação por código de e-mail será conectada na próxima etapa.');
+  }
+
+  function confirmarLogin() {
+    mostrarMensagem('A confirmação de acesso ainda não está habilitada nesta versão inicial.');
+  }
+
+  function enviarCadastro(event) {
+    event.preventDefault();
+    mostrarMensagem('O formulário está pronto como interface inicial. O envio, a confirmação do e-mail e a aprovação administrativa serão implementados antes da publicação.');
+  }
+</script>

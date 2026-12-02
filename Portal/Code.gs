@@ -95,7 +95,7 @@ function portalConfirmarCadastro(emailInformado, codigoInformado) {
     const ss = obterPlanilhaPortal_();
     const codes = ss.getSheetByName('Códigos');
     const row = localizarCodigoPortal_(codes, email, 'CADASTRO_CONVITE');
-    validarCodigoPortal_(codes, row, email, 'CADASTRO', code);
+    validarCodigoPortal_(codes, row, email, 'CADASTRO_CONVITE', code);
     const values = codes.getRange(row, 1, 1, 9).getValues()[0];
     const users = ss.getSheetByName('Usuários');
     if (localizarLinhaEmailPortal_(users, email)) {

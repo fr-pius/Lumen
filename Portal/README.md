@@ -13,7 +13,7 @@ Aplicativo da comunidade paroquial executado no Google Apps Script, com interfac
 
 1. Crie um projeto independente no Google Apps Script.
 2. Copie os quatro arquivos para o projeto com os mesmos nomes.
-3. No editor, execute a função privada `configurarPortal_` com o e-mail administrativo como argumento, por exemplo `configurarPortal_("administrador@mosteiro.org.br")`.
+3. No editor, execute a função privada `configurarPortal_` sem argumentos. Ela utiliza o endereço da conta Google que está executando a configuração como administrador.
 4. Autorize o acesso à planilha e o envio de e-mails solicitado pelo Apps Script.
 5. Execute `verificarConfiguracaoPortal_` no editor para obter o link da planilha e confirmar as abas.
 6. Mantenha a planilha privada; não compartilhe com os usuários do portal.

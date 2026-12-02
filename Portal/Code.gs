@@ -31,10 +31,10 @@ function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
-/** Executar manualmente no editor: configurarPortal_('admin@dominio.org'). */
-function configurarPortal_(emailAdministrador) {
-  const email = normalizarEmailPortal_(emailAdministrador);
-  if (!emailValidoPortal_(email)) throw new Error('Informe um e-mail válido para o administrador.');
+/** Executar manualmente no editor; usa a conta que está executando a configuração. */
+function configurarPortal_() {
+  const email = normalizarEmailPortal_(Session.getEffectiveUser().getEmail());
+  if (!emailValidoPortal_(email)) throw new Error('Não foi possível identificar o e-mail administrador. Execute com a conta administrativa.');
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty(PORTAL_CONFIG.DATABASE_PROPERTY);
   const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('Portal da Comunidade — Cadastro e Permissões');

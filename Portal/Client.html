@@ -14,6 +14,7 @@
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.valido) {
+          window.history.replaceState({}, document.title, window.location.pathname);
           mostrarMensagem('Este convite é inválido, expirou ou já foi utilizado. Solicite outro à administração.');
           document.getElementById('inviteView').classList.add('hidden');
           document.getElementById('loginView').classList.remove('hidden');
@@ -218,6 +219,6 @@
 
   function mensagemErro(error) {
     const message = error && error.message ? error.message : String(error || 'Erro desconhecido.');
-    return message.replace(/^Exception:\\s*/, '');
+    return message.replace(/^Exception:\s*/, '');
   }
 </script>

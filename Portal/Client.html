@@ -20,6 +20,7 @@
           return;
         }
         emailCadastroAtual = String(result.email || '').toLowerCase();
+        window.history.replaceState({}, document.title, window.location.pathname);
         document.getElementById('inviteEmail').value = emailCadastroAtual;
         document.getElementById('loginView').classList.add('hidden');
         document.getElementById('inviteView').classList.remove('hidden');
@@ -36,6 +37,12 @@
 
   function mostrarMensagem(texto) {
     const el = document.getElementById('message');
+    el.textContent = texto;
+    el.classList.remove('hidden');
+  }
+
+  function mostrarAdminMensagem(texto) {
+    const el = document.getElementById('adminNotice');
     el.textContent = texto;
     el.classList.remove('hidden');
   }
@@ -139,11 +146,11 @@
     const hours = document.getElementById('adminInviteHours').value;
     google.script.run
       .withSuccessHandler(function(result) {
-        mostrarMensagem(result.mensagem || 'Convite enviado.');
+        mostrarAdminMensagem(result.mensagem || 'Convite enviado.');
         document.getElementById('inviteAdminForm').reset();
         carregarConvitesAdmin();
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminCriarConvite(token, email, hours);
   }
 
@@ -151,7 +158,7 @@
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
       .withSuccessHandler(renderizarConvitesAdmin)
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminListarConvites(token);
   }
 
@@ -193,8 +200,8 @@
   function revogarConviteAdmin(hash) {
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
-      .withSuccessHandler(function() { mostrarMensagem('Convite revogado.'); carregarConvitesAdmin(); })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withSuccessHandler(function() { mostrarAdminMensagem('Convite revogado.'); carregarConvitesAdmin(); })
+      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminRevogarConvite(token, hash);
   }
 

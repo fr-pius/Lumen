@@ -198,16 +198,19 @@ function criarCodigoPortal_(email, purpose, nome, telefone) {
     const last = sheet.getLastRow();
     if (last >= 2) {
       const rows = sheet.getRange(2, 1, last - 1, 9).getValues();
-      let recent = 0, latest = 0;
+      let recent = 0, latest = 0, globalRecent = 0;
       rows.forEach(r => {
+        const created = r[3] instanceof Date ? r[3].getTime() : 0;
+        if (created > now - 86400000) globalRecent++;
         if (r[0] === email && r[1] === purpose) {
-          const created = r[3] instanceof Date ? r[3].getTime() : 0;
           if (created > now - PORTAL_CONFIG.CODE_COOLDOWN_SECONDS * 1000) latest = Math.max(latest, created);
           if (created > now - 86400000) recent++;
         }
       });
       if (latest) throw new Error('Aguarde um minuto antes de solicitar outro código.');
       if (recent >= 8) throw new Error('Limite diário de códigos atingido. Tente novamente amanhã.');
+      if (globalRecent >= 80) throw new Error('O limite diário de envios do portal foi atingido. Tente novamente amanhã.');
+      if (MailApp.getRemainingDailyQuota() < 1) throw new Error('O envio de e-mails está temporariamente indisponível. Tente novamente mais tarde.');
     }
     const randomHex = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     const code = String(parseInt(randomHex, 16) % 100000000).padStart(8, '0');

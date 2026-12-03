@@ -42,3 +42,18 @@ Os espaços não conquistados usarão a mesma arte-base com tratamento visual de
 ## Estado atual
 
 A integração inicial com a sessão do Portal e a permissão `ALBUM_ACESSAR` está preparada. A interface de coleção é provisória. Ainda faltam catálogo, conquistas, estatísticas, armazenamento das artes-base no Drive e renderizador fiel ao M9.
+
+
+## Referência de renderização: M9
+
+O arquivo de referência é [M9.html no BMM](https://github.com/fr-pius/BMM/blob/main/M9.html). A leitura inicial confirmou que o formato salvo pelo M9 é `BMM-card-layout`, versão 3, com os campos principais:
+
+- `fields`: número, título, explicação, breve descrição, data de recebimento e nome;
+- `artData`: ilustração central;
+- `frameData` ou `framePath`: moldura;
+- `artBg`: cor de preenchimento;
+- `boxes`: dimensões ajustáveis das caixas.
+
+O renderizador do Portal deve aproveitar a composição e o ajuste automático de tipografia do M9, mas usar as posições fixas atuais definidas no próprio M9. O arquivo antigo `album.html` do BMM tem coordenadas anteriores e lê decks do IndexedDB local; portanto, não deve ser copiado diretamente como solução do Portal.
+
+Na integração, a ilustração e a moldura serão cadastradas uma única vez como arte-base no Drive. Os dados de cada conquista serão combinados com essa base no navegador, sem gerar PNGs permanentes por participante.

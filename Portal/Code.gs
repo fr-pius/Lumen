@@ -1,9 +1,9 @@
 /**
- * Portal da Comunidade — cadastro, confirmação de e-mail e sessões.
+ * Portal Lumen — cadastro, confirmação de e-mail e sessões.
  * Não publicar antes de configurar e testar o projeto com a administração.
  */
 const PORTAL_CONFIG = {
-  APP_NAME: 'Portal da Comunidade',
+  APP_NAME: 'Portal Lumen',
   DATABASE_PROPERTY: 'PORTAL_DATABASE_ID',
   ADMIN_PROPERTY: 'PORTAL_ADMIN_EMAIL',
   SECRET_PROPERTY: 'PORTAL_OTP_PEPPER',
@@ -38,7 +38,7 @@ function configurarPortal_() {
   if (!emailValidoPortal_(email)) throw new Error('Não foi possível identificar o e-mail administrador. Execute com a conta administrativa.');
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty(PORTAL_CONFIG.DATABASE_PROPERTY);
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('Portal da Comunidade — Cadastro e Permissões');
+  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('Portal Lumen — Cadastro e Permissões');
 
   Object.keys(PORTAL_HEADERS).forEach(name => criarOuAtualizarAbaPortal_(ss, name, PORTAL_HEADERS[name]));
   const defaultSheet = ss.getSheetByName('Sheet1');
@@ -148,8 +148,8 @@ function portalAdminCriarConvite(tokenSessao, emailInformado, horasValidade) {
   const expiry = new Date(Date.now() + hours * 3600000);
   ss.getSheetByName('Convites').appendRow([hash, email, admin.email, new Date(), expiry, '', '']);
   const url = ScriptApp.getService().getUrl() + '?convite=' + encodeURIComponent(raw);
-  MailApp.sendEmail({to: email, subject: 'Convite — Portal da Comunidade', name: PORTAL_CONFIG.APP_NAME,
-    body: 'Você foi convidado a ingressar no Portal da Comunidade do Mosteiro da Santa Cruz.\n\nUse este link para realizar seu cadastro básico:\n' + url + '\n\nO convite é pessoal, de uso único e expira em ' + expiry.toLocaleString('pt-BR') + '. Se não esperava este convite, ignore esta mensagem.'});
+  MailApp.sendEmail({to: email, subject: 'Convite — Portal Lumen', name: PORTAL_CONFIG.APP_NAME,
+    body: 'Você foi convidado a ingressar no Portal Lumen do Mosteiro da Santa Cruz.\n\nUse este link para realizar seu cadastro básico:\n' + url + '\n\nO convite é pessoal, de uso único e expira em ' + expiry.toLocaleString('pt-BR') + '. Se não esperava este convite, ignore esta mensagem.'});
   registrarHistoricoPortal_(ss, admin.email, 'CONVITE CRIADO', email, 'Validade: ' + hours + ' horas.');
   return {ok:true, mensagem:'Convite enviado para ' + email + '.', expiraEm:expiry.toISOString()};
 }
@@ -216,7 +216,7 @@ function portalSolicitarLogin(emailInformado) {
   const row = localizarLinhaEmailPortal_(users, email);
   if (row && usuarioAtivoPortal_(users, row)) {
     const code = criarCodigoPortal_(email, 'LOGIN', '', '');
-    enviarCodigoPortal_(email, code, 'entrar no Portal da Comunidade');
+    enviarCodigoPortal_(email, code, 'entrar no Portal Lumen');
   }
   return { ok: true, mensagem: 'Se o endereço corresponder a um cadastro ativo, enviaremos um código de acesso.' };
 }
@@ -324,7 +324,7 @@ function criarCodigoPortal_(email, purpose, nome, telefone, inviteHash) {
 function enviarCodigoPortal_(email, code, finalidade) {
   MailApp.sendEmail({
     to: email,
-    subject: 'Portal da Comunidade — código de acesso',
+    subject: 'Portal Lumen — código de acesso',
     body: 'Seu código para ' + finalidade + ' é:\n\n' + code + '\n\nO código expira em ' + PORTAL_CONFIG.CODE_TTL_MINUTES + ' minutos e pode ser usado uma única vez. Se não solicitou esta mensagem, ignore-a.',
     name: PORTAL_CONFIG.APP_NAME
   });

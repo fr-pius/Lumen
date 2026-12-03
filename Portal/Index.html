@@ -5,6 +5,7 @@
   <base target="_top">
   <title>Portal da Comunidade</title>
   <?!= include('Styles'); ?>
+  <?!= include('AlbumStyles'); ?>
 </head>
 <body>
   <main id="authShell" class="page-shell">
@@ -75,6 +76,7 @@
       <div class="app-brand"><span class="monogram small">✠</span><span>Portal da Comunidade</span></div>
       <button class="logout-button" type="button" onclick="sairPortal()">Sair</button>
     </header>
+    <div id="portalHomeContent">
     <section class="app-content">
       <p class="eyebrow dark">Área reservada</p>
       <h2 id="appGreeting">Bem-vindo</h2>
@@ -82,6 +84,16 @@
       <div class="coming-soon">
         <span class="feature-mark">✦</span>
         <div><strong>Serviços da comunidade</strong><p>As áreas de confissões, notícias, eventos e catequese serão acrescentadas nas próximas etapas.</p></div>
+      </div>
+      <div id="albumAccessCard" class="album-access-card hidden">
+        <div>
+          <h3>Álbum de conquistas</h3>
+          <p>Consulte sua coleção de figurinhas e as conquistas da comunidade.</p>
+        </div>
+        <button class="primary-button album-access-action" type="button" onclick="abrirAlbum()">Abrir Álbum</button>
+      </div>
+      <div id="albumAccessDenied" class="album-access-denied hidden" role="status">
+        Seu acesso ao Álbum ainda não foi autorizado pela administração.
       </div>
     </section>
     <section id="adminPanel" class="app-content hidden">
@@ -97,9 +109,17 @@
       </form>
       <div id="adminNotice" class="message hidden" role="status" aria-live="polite"></div>
       <div id="adminInviteList" class="invite-list"></div>
+      <div class="album-admin-list">
+        <h3>Permissões do Álbum</h3>
+        <p class="form-intro">Autorize ou revogue o acesso individual dos participantes ativos. O administrador principal mantém acesso administrativo.</p>
+        <div id="albumAdminList"></div>
+      </div>
     </section>
+    </div>
+    <?!= include('AlbumView'); ?>
   </main>
 
   <?!= include('Client'); ?>
+  <?!= include('AlbumClient'); ?>
 </body>
 </html>

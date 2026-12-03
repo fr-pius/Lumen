@@ -300,7 +300,7 @@ function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialIn
       }
       if (!(r[7] instanceof Date)) sheet.getRange(i + 2, 8).setValue(deviceExpiry);
       sheet.getRange(i + 2, 5).setValue(now);
-      const session = criarSessaoPortal_(ss, email, now);
+      const session = criarSessaoPortal_(ss, email, now, deviceExpiry);
       return { autenticado: true, token: session.token, expiraEm: session.expiraEm };
     }
     return { autenticado: false };
@@ -309,9 +309,12 @@ function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialIn
   }
 }
 
-function criarSessaoPortal_(ss, email, now) {
+function criarSessaoPortal_(ss, email, now, limiteExpiracao) {
   const token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
-  const expires = new Date(now.getTime() + PORTAL_CONFIG.SESSION_TTL_DAYS * 86400000);
+  const prazoPadrao = new Date(now.getTime() + PORTAL_CONFIG.SESSION_TTL_DAYS * 86400000);
+  const expires = limiteExpiracao instanceof Date && limiteExpiracao.getTime() < prazoPadrao.getTime()
+    ? limiteExpiracao
+    : prazoPadrao;
   ss.getSheetByName('Sessões').appendRow([hashPortal_(token), email, now, expires, '']);
   return { token: token, expiraEm: expires.toISOString() };
 }

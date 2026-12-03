@@ -1,0 +1,34 @@
+<section id="albumModuleView" class="album-module hidden" aria-labelledby="albumModuleTitle">
+  <div class="album-module-header">
+    <button class="logout-button" type="button" onclick="voltarAoPortal()">← Voltar ao Portal</button>
+    <span class="album-module-kicker">Portal da Comunidade</span>
+  </div>
+
+  <div class="album-module-content">
+    <p class="eyebrow dark">Coleção de conquistas</p>
+    <h2 id="albumModuleTitle">Álbum</h2>
+    <p class="form-intro">Um espaço para acompanhar as figurinhas conquistadas e descobrir as que ainda faltam.</p>
+
+    <div id="albumModuleStatus" class="message" role="status" aria-live="polite">
+      Verificando sua autorização…
+    </div>
+
+    <div class="album-module-preview" aria-label="Prévia ilustrativa do álbum">
+      <div class="album-preview-card">
+        <div class="album-preview-art">✧</div>
+        <strong>Figurinha conquistada</strong>
+        <small>Prévia da coleção</small>
+      </div>
+      <div class="album-preview-card is-missing">
+        <div class="album-preview-art">?</div>
+        <strong>Espaço a conquistar</strong>
+        <small>Arte exibida desbotada</small>
+      </div>
+    </div>
+
+    <p class="album-module-note">
+      Esta é a estrutura inicial do módulo. O catálogo, as conquistas, as estatísticas
+      e o renderizador fiel ao M9 serão acrescentados nas próximas etapas.
+    </p>
+  </div>
+</section>

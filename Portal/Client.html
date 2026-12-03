@@ -134,9 +134,11 @@
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
+    carregarAcessoAlbum();
     if (result.administrador) {
       document.getElementById('adminPanel').classList.remove('hidden');
       carregarConvitesAdmin();
+      carregarAcessosAlbumAdmin();
     }
   }
 
@@ -211,6 +213,10 @@
     localStorage.removeItem(PORTAL_SESSION_KEY);
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('authShell').classList.remove('hidden');
+    const albumView = document.getElementById('albumModuleView');
+    if (albumView) albumView.classList.add('hidden');
+    const home = document.getElementById('portalHomeContent');
+    if (home) home.classList.remove('hidden');
     document.getElementById('loginCodeBox').classList.add('hidden');
     document.getElementById('loginCode').value = '';
     if (token) google.script.run.portalEncerrarSessao(token);

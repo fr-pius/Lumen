@@ -52,3 +52,26 @@ O link contém um segredo temporário na URL. Não o publique nem o envie a grup
 - A planilha e os Script Properties devem permanecer sob controle administrativo.
 - Apps Script tem cotas de envio e execução; há limites de envio por e-mail e um teto global diário de códigos.
 - Antes de abrir à comunidade, testar criação, expiração, revogação e uso único de convites; vínculo ao e-mail; cadastro; login; logout; suspensão; e permissões de administrador.
+
+
+## Módulo Álbum
+
+O Álbum é uma funcionalidade interna do Portal, não uma segunda aplicação Apps Script. Ele reutiliza a sessão já aberta pelo participante; não solicita novo login, senha ou código.
+
+Arquivos do módulo:
+- `Album.gs`: validação de sessão e autorização, além das operações administrativas de acesso.
+- `AlbumView.html`: interface do módulo.
+- `AlbumStyles.html`: estilos próprios do Álbum.
+- `AlbumClient.html`: navegação entre o Portal e o Álbum.
+
+### Autorização
+
+- A operação protegida chama-se `ALBUM_ACESSAR`.
+- A aba **Permissões** usa as colunas existentes: E-mail, Operação, Permitido, Concedido por, Concedido em, Expira em e Observações.
+- A ausência de autorização explícita significa acesso negado.
+- A última linha registrada para o par e-mail/operação prevalece. Assim, uma revogação posterior invalida uma concessão anterior.
+- O administrador principal configurado no Portal tem acesso administrativo permanente ao Álbum.
+- A administração pode conceder ou revogar o acesso de participantes ativos no painel do Portal.
+- A interface verifica o acesso para apresentar a funcionalidade, mas toda operação do Álbum também deve validar a sessão e a permissão no servidor por meio de `albumExigirAcesso_()`.
+
+O módulo está integrado à interface, mas ainda é uma estrutura inicial: catálogo, conquistas, estatísticas, artes do Drive e renderizador M9 ainda serão implementados.

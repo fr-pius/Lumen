@@ -98,9 +98,61 @@
       .portalConfirmarCadastro(emailCadastroAtual, code);
   }
 
+  function obterIdDispositivo() {
+    let id = localStorage.getItem('portalLumen.deviceId');
+    if (!id) {
+      id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('lumen-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      localStorage.setItem('portalLumen.deviceId', id);
+    }
+    return id;
+  }
+
+  function obterCredenciaisDispositivos() {
+    try { return JSON.parse(localStorage.getItem('portalLumen.deviceCredentials') || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  function guardarCredencialDispositivo(email, credential) {
+    const credentials = obterCredenciaisDispositivos();
+    credentials[email] = credential;
+    localStorage.setItem('portalLumen.deviceCredentials', JSON.stringify(credentials));
+  }
+
+  function iniciarSessaoPortal(result) {
+    if (!result || !result.token) { mostrarMensagem('Não foi possível iniciar a sessão.'); return; }
+    localStorage.setItem(PORTAL_SESSION_KEY, result.token);
+    google.script.run
+      .withSuccessHandler(function(home) {
+        if (home && home.autenticado) abrirArea(home);
+        else { localStorage.removeItem(PORTAL_SESSION_KEY); mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.'); }
+      })
+      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .portalObterInicio(result.token);
+  }
+
   function enviarLogin(event) {
     event.preventDefault();
     emailLoginAtual = document.getElementById('loginEmail').value.trim().toLowerCase();
+    limparMensagem();
+    const credentials = obterCredenciaisDispositivos();
+    const credential = credentials[emailLoginAtual];
+    if (credential) {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.autenticado && result.token) {
+            iniciarSessaoPortal(result);
+            return;
+          }
+          solicitarCodigoEmail();
+        })
+        .withFailureHandler(function() { solicitarCodigoEmail(); })
+        .portalEntrarDispositivo(emailLoginAtual, obterIdDispositivo(), credential);
+      return;
+    }
+    solicitarCodigoEmail();
+  }
+
+  function solicitarCodigoEmail() {
     google.script.run
       .withSuccessHandler(function(result) {
         document.getElementById('loginCodeBox').classList.remove('hidden');
@@ -114,18 +166,15 @@
     const code = document.getElementById('loginCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
-        if (!result || !result.token) { mostrarMensagem('Não foi possível iniciar a sessão.'); return; }
-        localStorage.setItem(PORTAL_SESSION_KEY, result.token);
-        google.script.run
-          .withSuccessHandler(function(home) {
-            if (home && home.autenticado) abrirArea(home);
-            else { localStorage.removeItem(PORTAL_SESSION_KEY); mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.'); }
-          })
-          .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
-          .portalObterInicio(result.token);
+        if (!result || !result.token || !result.deviceCredential) {
+          mostrarMensagem('Não foi possível autorizar este dispositivo. Tente novamente.');
+          return;
+        }
+        guardarCredencialDispositivo(emailLoginAtual, result.deviceCredential);
+        iniciarSessaoPortal(result);
       })
       .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
-      .portalConfirmarLogin(emailLoginAtual, code);
+      .portalConfirmarLogin(emailLoginAtual, code, obterIdDispositivo());
   }
 
   function abrirArea(result) {
@@ -220,7 +269,7 @@
     document.getElementById('loginCodeBox').classList.add('hidden');
     document.getElementById('loginCode').value = '';
     if (token) google.script.run.portalEncerrarSessao(token);
-    mostrarMensagem('Sessão encerrada.');
+    mostrarMensagem('Sessão encerrada. O dispositivo permanece autorizado para facilitar seu próximo acesso.');
   }
 
   function mensagemErro(error) {

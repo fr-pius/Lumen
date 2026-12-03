@@ -10,7 +10,8 @@ const PORTAL_CONFIG = {
   CODE_TTL_MINUTES: 10,
   CODE_COOLDOWN_SECONDS: 60,
   CODE_MAX_ATTEMPTS: 5,
-  SESSION_TTL_DAYS: 7
+  SESSION_TTL_DAYS: 7, // prazo da sessão atual; separado da confiança do dispositivo
+  DEVICE_CREDENTIAL_BYTES: 32
 };
 
 const PORTAL_HEADERS = {
@@ -19,7 +20,8 @@ const PORTAL_HEADERS = {
   'Histórico': ['Data e hora','Autor','Ação','Alvo','Detalhes'],
   'Códigos': ['E-mail','Finalidade','Hash do código','Criado em','Expira em','Tentativas','Consumido em','Nome temporário','Telefone temporário','Hash do convite'],
   'Convites': ['Hash do convite','E-mail convidado','Criado por','Criado em','Expira em','Utilizado em','Revogado em'],
-  'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em']
+  'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em'],
+  'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável']
 };
 
 function doGet() {
@@ -221,10 +223,13 @@ function portalSolicitarLogin(emailInformado) {
   return { ok: true, mensagem: 'Se o endereço corresponder a um cadastro ativo, enviaremos um código de acesso.' };
 }
 
-function portalConfirmarLogin(emailInformado, codigoInformado) {
+function portalConfirmarLogin(emailInformado, codigoInformado, deviceIdInformado) {
   const email = normalizarEmailPortal_(emailInformado);
   const code = normalizarCodigoPortal_(codigoInformado);
+  const deviceId = normalizarIdDispositivoPortal_(deviceIdInformado);
   if (!emailValidoPortal_(email) || code.length !== 8) throw new Error('E-mail ou código inválido.');
+  if (!deviceId) throw new Error('Não foi possível identificar este navegador. Atualize a página e tente novamente.');
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -235,16 +240,129 @@ function portalConfirmarLogin(emailInformado, codigoInformado) {
     const users = ss.getSheetByName('Usuários');
     const userRow = localizarLinhaEmailPortal_(users, email);
     if (!userRow || !usuarioAtivoPortal_(users, userRow)) throw new Error('Cadastro não ativo ou expirado.');
-    codes.getRange(row, 7).setValue(new Date());
-    const token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
-    const expires = new Date(Date.now() + PORTAL_CONFIG.SESSION_TTL_DAYS * 86400000);
-    ss.getSheetByName('Sessões').appendRow([hashPortal_(token), email, new Date(), expires, '']);
-    registrarHistoricoPortal_(ss, email, 'LOGIN', email, 'Nova sessão iniciada.');
-    return { ok: true, token: token, expiraEm: expires.toISOString() };
+
+    const now = new Date();
+    const devices = ss.getSheetByName('Dispositivos');
+    const deviceLast = devices.getLastRow();
+    if (deviceLast >= 2) {
+      const rows = devices.getRange(2, 1, deviceLast - 1, 7).getValues();
+      rows.forEach((r, i) => {
+        if (normalizarEmailPortal_(r[0]) === email && !r[5]) {
+          devices.getRange(i + 2, 6).setValue(now);
+        }
+      });
+    }
+
+    const credential = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+    devices.appendRow([email, deviceId, hashPortal_(credential), now, now, '', 'Navegador autorizado']);
+    revogarSessoesEmailPortal_(ss, email, now);
+
+    codes.getRange(row, 7).setValue(now);
+    const session = criarSessaoPortal_(ss, email, now);
+    registrarHistoricoPortal_(ss, email, 'DISPOSITIVO AUTORIZADO', email, 'Novo dispositivo autorizado após confirmação por e-mail; autorizações anteriores revogadas.');
+    return { ok: true, token: session.token, expiraEm: session.expiraEm, deviceCredential: credential };
   } finally {
     lock.releaseLock();
   }
 }
+
+/** Verifica um dispositivo já autorizado e inicia uma nova sessão sem novo código por e-mail. */
+function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialInformada) {
+  const email = normalizarEmailPortal_(emailInformado);
+  const deviceId = normalizarIdDispositivoPortal_(deviceIdInformado);
+  const credential = String(credentialInformada || '');
+  if (!emailValidoPortal_(email) || !deviceId || credential.length < 40 || credential.length > 200) {
+    return { autenticado: false };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = obterPlanilhaPortal_();
+    const users = ss.getSheetByName('Usuários');
+    const userRow = localizarLinhaEmailPortal_(users, email);
+    if (!userRow || !usuarioAtivoPortal_(users, userRow)) return { autenticado: false };
+
+    const sheet = ss.getSheetByName('Dispositivos');
+    const last = sheet.getLastRow();
+    if (last < 2) return { autenticado: false };
+    const rows = sheet.getRange(2, 1, last - 1, 7).getValues();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (normalizarEmailPortal_(r[0]) !== email || r[1] !== deviceId) continue;
+      if (r[5] || r[2] !== hashPortal_(credential)) return { autenticado: false };
+      const now = new Date();
+      sheet.getRange(i + 2, 5).setValue(now);
+      const session = criarSessaoPortal_(ss, email, now);
+      return { autenticado: true, token: session.token, expiraEm: session.expiraEm };
+    }
+    return { autenticado: false };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function criarSessaoPortal_(ss, email, now) {
+  const token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+  const expires = new Date(now.getTime() + PORTAL_CONFIG.SESSION_TTL_DAYS * 86400000);
+  ss.getSheetByName('Sessões').appendRow([hashPortal_(token), email, now, expires, '']);
+  return { token: token, expiraEm: expires.toISOString() };
+}
+
+function revogarSessoesEmailPortal_(ss, email, now) {
+  const sheet = ss.getSheetByName('Sessões');
+  const last = sheet.getLastRow();
+  if (last < 2) return;
+  const rows = sheet.getRange(2, 1, last - 1, 5).getValues();
+  rows.forEach((r, i) => {
+    if (normalizarEmailPortal_(r[1]) === email && !r[4]) sheet.getRange(i + 2, 5).setValue(now);
+  });
+}
+
+/** Revoga o dispositivo associado à sessão atual; o próximo acesso exigirá código por e-mail. */
+function portalRevogarMeuDispositivo(tokenSessao) {
+  const user = validarSessaoPortal_(tokenSessao);
+  if (!user) throw new Error('Sessão inválida ou expirada.');
+  const ss = obterPlanilhaPortal_();
+  const now = new Date();
+  const sheet = ss.getSheetByName('Dispositivos');
+  const last = sheet.getLastRow();
+  if (last >= 2) {
+    const rows = sheet.getRange(2, 1, last - 1, 7).getValues();
+    rows.forEach((r, i) => {
+      if (normalizarEmailPortal_(r[0]) === user.email && !r[5]) sheet.getRange(i + 2, 6).setValue(now);
+    });
+  }
+  revogarSessoesEmailPortal_(ss, user.email, now);
+  registrarHistoricoPortal_(ss, user.email, 'DISPOSITIVO REVOGADO', user.email, 'O usuário revogou seu dispositivo autorizado.');
+  return { ok: true };
+}
+
+/** Revogação administrativa de todas as autorizações e sessões de um usuário. */
+function portalAdminRevogarDispositivo(tokenSessao, emailInformado) {
+  const admin = validarAdministradorPortal_(tokenSessao);
+  const email = normalizarEmailPortal_(emailInformado);
+  if (!emailValidoPortal_(email)) throw new Error('E-mail inválido.');
+  const ss = obterPlanilhaPortal_();
+  const now = new Date();
+  const sheet = ss.getSheetByName('Dispositivos');
+  const last = sheet.getLastRow();
+  if (last >= 2) {
+    const rows = sheet.getRange(2, 1, last - 1, 7).getValues();
+    rows.forEach((r, i) => {
+      if (normalizarEmailPortal_(r[0]) === email && !r[5]) sheet.getRange(i + 2, 6).setValue(now);
+    });
+  }
+  revogarSessoesEmailPortal_(ss, email, now);
+  registrarHistoricoPortal_(ss, admin.email, 'DISPOSITIVO REVOGADO PELA ADMINISTRAÇÃO', email, 'Todas as autorizações de dispositivo e sessões foram revogadas.');
+  return { ok: true };
+}
+
+function normalizarIdDispositivoPortal_(value) {
+  const id = String(value || '').trim();
+  return /^[a-zA-Z0-9-]{20,80}$/.test(id) ? id : '';
+}
+
 
 function portalObterInicio(token) {
   const user = validarSessaoPortal_(token);

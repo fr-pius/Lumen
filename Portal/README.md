@@ -1,4 +1,4 @@
-# Portal da Comunidade
+# Portal Lumen
 
 Aplicativo reservado à comunidade paroquial, executado no Google Apps Script. O endereço principal do portal é fixo; o ingresso de novos membros ocorre exclusivamente por convite temporário emitido pela administração.
 

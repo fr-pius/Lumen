@@ -1,36 +1,44 @@
-# Álbum
+# Álbum — módulo do Portal Lumen
 
-Aplicação independente dentro do repositório Lumen. Os arquivos existentes na raiz do Lumen não são alterados.
+O Álbum é a primeira funcionalidade do Portal Lumen. **Não é uma aplicação Apps Script independente.** O código executável do módulo fica na pasta `Portal/`, junto da aplicação principal.
 
-## Arquitetura prevista
+Arquivos executáveis:
+- `Portal/Album.gs`
+- `Portal/AlbumView.html`
+- `Portal/AlbumStyles.html`
+- `Portal/AlbumClient.html`
 
-- **Google Apps Script:** aplicação web, autenticação e regras de autorização.
-- **Google Sheets:** catálogo, participantes, convites e conquistas.
+Esta pasta contém somente a documentação e as decisões funcionais do projeto.
+
+## Autenticação e autorização
+
+- O participante entra uma única vez no Portal Lumen.
+- O Álbum reutiliza a sessão já validada pelo Portal; não solicita outro login, senha ou código.
+- A operação de acesso é `ALBUM_ACESSAR`, registrada na aba **Permissões** da planilha privada do Portal.
+- Sem autorização, o Álbum recusa o acesso.
+- O servidor verifica a sessão e a autorização em cada operação protegida.
+- O administrador principal do Portal possui acesso administrativo permanente e pode conceder ou revogar o acesso dos demais participantes.
+
+## Arquitetura e armazenamento
+
+- **Google Apps Script:** aplicação web, autenticação, autorização e regras do Álbum.
+- **Google Sheets:** participantes, permissões, catálogo e conquistas.
 - **Google Drive:** artes-base das figurinhas.
-- **Navegador:** composição das figurinhas personalizadas e estados não conquistados, seguindo o princípio visual do M9.
+- **Navegador:** composição das figurinhas personalizadas e estados não conquistados, seguindo o método visual do M9.
 - **GitHub:** versionamento do código-fonte.
-
-## Princípio de armazenamento das figurinhas
 
 Cada figurinha terá uma arte-base armazenada uma única vez. Nome, número e data da conquista serão dados, não arquivos de imagem. O navegador combinará a arte-base com os dados da conquista sempre que o álbum for aberto. Não serão criadas cópias PNG permanentes para cada participante.
 
 Os espaços não conquistados usarão a mesma arte-base com tratamento visual desbotado, sem dados pessoais de conquista. A seleção continuará permitindo consultar estatísticas coletivas.
 
-## Estrutura
+## Privacidade
 
-- `Code.gs`: entrada da aplicação e funções do servidor.
-- `Index.html`: interface web.
-- `Styles.html`: estilos.
-- `Scripts.html`: lógica executada no navegador.
-- `appsscript.json`: manifesto do projeto Apps Script.
+- Cada participante verá somente seu próprio álbum.
+- Estatísticas coletivas serão compartilhadas sem revelar nomes reais.
+- Identificadores públicos pseudônimos como U1, U2 e U3 serão usados nas estatísticas.
+- Os arquivos privados do Drive não serão expostos diretamente.
+- O acesso a dados e imagens será validado no servidor.
 
 ## Estado atual
 
-Esta é a estrutura inicial. A autenticação, a criação das planilhas, a integração com o Drive e o renderizador fiel ao M9 ainda precisam ser implementados e testados antes de uso real.
-
-## Segurança
-
-- Não armazenar senhas em texto simples.
-- Validar sessão e permissão no servidor em toda operação protegida.
-- Não expor diretamente arquivos privados do Drive.
-- Não publicar dados pessoais nas estatísticas coletivas; usar códigos públicos como U1, U2, U3.
+A integração inicial com a sessão do Portal e a permissão `ALBUM_ACESSAR` está preparada. A interface de coleção é provisória. Ainda faltam catálogo, conquistas, estatísticas, armazenamento das artes-base no Drive e renderizador fiel ao M9.

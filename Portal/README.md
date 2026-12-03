@@ -4,7 +4,7 @@ Aplicativo reservado à comunidade paroquial, executado no Google Apps Script. O
 
 ## Arquivos
 
-- `Code.gs`: backend, planilha privada, convites, confirmação de e-mail, sessões e funções administrativas.
+- `Code.gs`: backend, planilha privada, convites, confirmação de e-mail, sessões, dispositivos autorizados e funções administrativas.
 - `Index.html`: tela fixa de entrada e tela de cadastro aberta somente por convite válido.
 - `Styles.html`: estilos responsivos.
 - `Client.html`: interface, validação inicial do convite e painel administrativo.
@@ -75,3 +75,18 @@ Arquivos do módulo:
 - A interface verifica o acesso para apresentar a funcionalidade, mas toda operação do Álbum também deve validar a sessão e a permissão no servidor por meio de `albumExigirAcesso_()`.
 
 O módulo está integrado à interface, mas ainda é uma estrutura inicial: catálogo, conquistas, estatísticas, artes do Drive e renderizador M9 ainda serão implementados.
+
+
+## Dispositivos autorizados (primeira versão)
+
+- Cada conta pode ter somente um dispositivo/navegador autorizado por vez.
+- A primeira autorização ocorre depois da confirmação do código enviado ao e-mail.
+- O navegador mantém um identificador de instalação e uma credencial persistente separada para cada conta autorizada nele. Assim, um mesmo navegador pode alternar entre várias contas que já o autorizaram.
+- Nos acessos seguintes, a credencial é apresentada ao Apps Script e validada no servidor; se estiver válida, uma nova sessão é criada sem novo código por e-mail.
+- Ao confirmar o acesso em outro dispositivo, a autorização anterior daquela conta e suas sessões são revogadas.
+- Sair do Portal encerra a sessão atual, mas não revoga a confiança do dispositivo.
+- A aba **Dispositivos** é criada automaticamente pela função `configurarPortal_`. O usuário pode revogar sua autorização chamando `portalRevogarMeuDispositivo(tokenSessao)`; a administração pode revogar por `portalAdminRevogarDispositivo(tokenSessao, email)`.
+- A duração da sessão permanece em `PORTAL_CONFIG.SESSION_TTL_DAYS` (atualmente 7 dias) e é independente da duração da autorização do dispositivo, que permanece até revogação.
+- Esta primeira versão usa uma credencial persistente armazenada no `localStorage`. Ela é uma solução simples de conveniência, não uma prova criptográfica inviolável do dispositivo: quem obtiver acesso aos dados locais do navegador poderá copiar a credencial. A etapa futura poderá substituir essa credencial por autenticação por chave pública/privada (Web Crypto API ou WebAuthn), mantendo a interface de gerenciamento de dispositivos.
+- O identificador do navegador não é endereço MAC e não permite identificar fisicamente o equipamento. Limpar os dados do navegador ou trocar de perfil/navegador poderá exigir nova confirmação por e-mail.
+- As sessões anteriores à implantação desta versão não possuem vínculo com dispositivo; elas continuarão válidas até expirar ou serem encerradas. A primeira confirmação por e-mail após a atualização registrará o dispositivo e revogará sessões anteriores daquela conta.

@@ -1,0 +1,117 @@
+<script>
+  function carregarAcessoAlbum() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const allowedCard = document.getElementById('albumAccessCard');
+    const deniedCard = document.getElementById('albumAccessDenied');
+    allowedCard.classList.add('hidden');
+    deniedCard.classList.add('hidden');
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.autenticado) {
+          localStorage.removeItem(PORTAL_SESSION_KEY);
+          sairPortal();
+          return;
+        }
+        if (result.autorizado) {
+          allowedCard.classList.remove('hidden');
+        } else {
+          deniedCard.classList.remove('hidden');
+        }
+      })
+      .withFailureHandler(function() {
+        deniedCard.textContent = 'Não foi possível verificar sua autorização para o Álbum. Tente novamente.';
+        deniedCard.classList.remove('hidden');
+      })
+      .albumVerificarAcesso(token);
+  }
+
+  function abrirAlbum() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const status = document.getElementById('albumModuleStatus');
+    status.textContent = 'Verificando sua autorização…';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.ok) {
+          status.textContent = 'Não foi possível abrir o Álbum.';
+          return;
+        }
+        document.getElementById('portalHomeContent').classList.add('hidden');
+        document.getElementById('albumModuleView').classList.remove('hidden');
+        status.textContent = result.mensagem || 'Acesso autorizado.';
+      })
+      .withFailureHandler(function(error) {
+        status.textContent = mensagemErro(error);
+      })
+      .albumObterInicio(token);
+  }
+
+  function voltarAoPortal() {
+    document.getElementById('albumModuleView').classList.add('hidden');
+    document.getElementById('portalHomeContent').classList.remove('hidden');
+  }
+
+  function carregarAcessosAlbumAdmin() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const container = document.getElementById('albumAdminList');
+    if (!container) return;
+
+    google.script.run
+      .withSuccessHandler(function(items) {
+        container.replaceChildren();
+        if (!items || !items.length) {
+          const empty = document.createElement('p');
+          empty.textContent = 'Ainda não há participantes ativos.';
+          container.appendChild(empty);
+          return;
+        }
+
+        items.forEach(function(item) {
+          const row = document.createElement('div');
+          row.className = 'album-admin-row';
+
+          const info = document.createElement('div');
+          const name = document.createElement('strong');
+          name.textContent = item.nome || 'Participante';
+          const email = document.createElement('small');
+          email.textContent = item.email;
+          const state = document.createElement('small');
+          state.textContent = item.administrador
+            ? 'Administrador — acesso permanente'
+            : (item.autorizado ? 'Acesso ao Álbum liberado' : 'Sem autorização para o Álbum');
+          info.append(name, email, state);
+          row.appendChild(info);
+
+          if (!item.administrador) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'logout-button';
+            button.textContent = item.autorizado ? 'Revogar acesso' : 'Autorizar';
+            button.addEventListener('click', function() {
+              alterarAcessoAlbum(item.email, !item.autorizado);
+            });
+            row.appendChild(button);
+          }
+          container.appendChild(row);
+        });
+      })
+      .withFailureHandler(function(error) {
+        container.textContent = mensagemErro(error);
+      })
+      .albumAdminListarAcessos(token);
+  }
+
+  function alterarAcessoAlbum(email, permitido) {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    google.script.run
+      .withSuccessHandler(function(result) {
+        mostrarAdminMensagem(result.mensagem || 'Permissão atualizada.');
+        carregarAcessosAlbumAdmin();
+      })
+      .withFailureHandler(function(error) {
+        mostrarAdminMensagem(mensagemErro(error));
+      })
+      .albumAdminDefinirAcesso(token, email, permitido);
+  }
+</script>

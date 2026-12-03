@@ -11,7 +11,7 @@ const PORTAL_CONFIG = {
   CODE_COOLDOWN_SECONDS: 60,
   CODE_MAX_ATTEMPTS: 5,
   SESSION_TTL_DAYS: 7, // prazo da sessão atual; separado da confiança do dispositivo
-  DEVICE_CREDENTIAL_BYTES: 32
+  DEVICE_TTL_MONTHS: 6 // autorização do dispositivo, contada da confirmação por e-mail
 };
 
 const PORTAL_HEADERS = {
@@ -21,7 +21,7 @@ const PORTAL_HEADERS = {
   'Códigos': ['E-mail','Finalidade','Hash do código','Criado em','Expira em','Tentativas','Consumido em','Nome temporário','Telefone temporário','Hash do convite'],
   'Convites': ['Hash do convite','E-mail convidado','Criado por','Criado em','Expira em','Utilizado em','Revogado em'],
   'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em'],
-  'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável']
+  'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável','Expira em']
 };
 
 function doGet() {
@@ -254,7 +254,8 @@ function portalConfirmarLogin(emailInformado, codigoInformado, deviceIdInformado
     }
 
     const credential = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
-    devices.appendRow([email, deviceId, hashPortal_(credential), now, now, '', 'Navegador autorizado']);
+    const deviceExpiry = calcularExpiracaoDispositivoPortal_(now);
+    devices.appendRow([email, deviceId, hashPortal_(credential), now, now, '', 'Navegador autorizado', deviceExpiry]);
     revogarSessoesEmailPortal_(ss, email, now);
 
     codes.getRange(row, 7).setValue(now);
@@ -286,12 +287,18 @@ function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialIn
     const sheet = ss.getSheetByName('Dispositivos');
     const last = sheet.getLastRow();
     if (last < 2) return { autenticado: false };
-    const rows = sheet.getRange(2, 1, last - 1, 7).getValues();
+    const rows = sheet.getRange(2, 1, last - 1, Math.max(8, sheet.getLastColumn())).getValues();
     for (let i = rows.length - 1; i >= 0; i--) {
       const r = rows[i];
       if (normalizarEmailPortal_(r[0]) !== email || r[1] !== deviceId) continue;
       if (r[5] || r[2] !== hashPortal_(credential)) return { autenticado: false };
       const now = new Date();
+      const deviceExpiry = r[7] instanceof Date ? r[7] : calcularExpiracaoDispositivoPortal_(r[3]);
+      if (!(deviceExpiry instanceof Date) || deviceExpiry.getTime() <= now.getTime()) {
+        sheet.getRange(i + 2, 6).setValue(now);
+        return { autenticado: false };
+      }
+      if (!(r[7] instanceof Date)) sheet.getRange(i + 2, 8).setValue(deviceExpiry);
       sheet.getRange(i + 2, 5).setValue(now);
       const session = criarSessaoPortal_(ss, email, now);
       return { autenticado: true, token: session.token, expiraEm: session.expiraEm };
@@ -356,6 +363,17 @@ function portalAdminRevogarDispositivo(tokenSessao, emailInformado) {
   revogarSessoesEmailPortal_(ss, email, now);
   registrarHistoricoPortal_(ss, admin.email, 'DISPOSITIVO REVOGADO PELA ADMINISTRAÇÃO', email, 'Todas as autorizações de dispositivo e sessões foram revogadas.');
   return { ok: true };
+}
+
+function calcularExpiracaoDispositivoPortal_(authorizedAt) {
+  if (!(authorizedAt instanceof Date) || isNaN(authorizedAt.getTime())) return null;
+  const expiry = new Date(authorizedAt.getTime());
+  const day = expiry.getDate();
+  expiry.setDate(1);
+  expiry.setMonth(expiry.getMonth() + PORTAL_CONFIG.DEVICE_TTL_MONTHS);
+  const lastDay = new Date(expiry.getFullYear(), expiry.getMonth() + 1, 0).getDate();
+  expiry.setDate(Math.min(day, lastDay));
+  return expiry;
 }
 
 function normalizarIdDispositivoPortal_(value) {

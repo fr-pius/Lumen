@@ -5,7 +5,7 @@
   <base target="_top">
   <title>Portal Lumen</title>
   <?!= include('Styles'); ?>
-  <?!= include('AlbumStyles'); ?>
+  <!-- Álbum temporariamente desativado: <?!= include('AlbumStyles'); ?> -->
 </head>
 <body>
   <main id="authShell" class="page-shell">
@@ -109,17 +109,19 @@
       </form>
       <div id="adminNotice" class="message hidden" role="status" aria-live="polite"></div>
       <div id="adminInviteList" class="invite-list"></div>
+      <!-- Álbum temporariamente desativado:
       <div class="album-admin-list">
         <h3>Permissões do Álbum</h3>
         <p class="form-intro">Autorize ou revogue o acesso individual dos participantes ativos. O administrador principal mantém acesso administrativo.</p>
         <div id="albumAdminList"></div>
       </div>
+      -->
     </section>
     </div>
-    <?!= include('AlbumView'); ?>
+    <!-- Álbum temporariamente desativado: <?!= include('AlbumView'); ?> -->
   </main>
 
   <?!= include('Client'); ?>
-  <?!= include('AlbumClient'); ?>
+  <!-- Álbum temporariamente desativado: <?!= include('AlbumClient'); ?> -->
 </body>
 </html>

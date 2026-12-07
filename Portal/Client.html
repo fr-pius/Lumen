@@ -42,7 +42,7 @@
       .withFailureHandler(function(error) {
         const detalhe = error && error.message ? error.message : String(error || 'Erro não informado.');
         document.getElementById('inviteIntro').textContent =
-          'O navegador recebeu o link, mas o servidor não conseguiu concluir a verificação. Detalhe: ' + detalhe.replace(/^Exception:\\s*/, '');
+          'O navegador recebeu o link, mas o servidor não conseguiu concluir a verificação. Detalhe: ' + detalhe.replace(/^Exception:\s*/, '');
         mostrarMensagem('Falha ao consultar o convite. Tente novamente ou informe esta mensagem à administração.');
       })
       .portalValidarConvite(conviteAtual);

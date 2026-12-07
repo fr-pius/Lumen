@@ -185,17 +185,19 @@
       const token = localStorage.getItem(PORTAL_SESSION_KEY);
       google.script.run
         .withSuccessHandler(function(result) {
+          button.disabled = false;
           status.textContent = result.mensagem || 'Figurinha publicada.';
           input.value = '';
           albumCarregarCatalogo();
         })
         .withFailureHandler(function(error) {
+          button.disabled = false;
           status.textContent = mensagemErro(error);
         })
         .albumAdminImportarFigurinha(token, payload);
+      return;
     } catch (error) {
       status.textContent = 'Não foi possível importar o pacote: ' + mensagemErro(error);
-    } finally {
       button.disabled = false;
     }
   }

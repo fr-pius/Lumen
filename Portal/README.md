@@ -15,7 +15,7 @@ Aplicativo reservado à comunidade paroquial, executado no Google Apps Script. O
 2. Copie os arquivos gerais do Portal para o projeto com os mesmos nomes. Os arquivos do módulo Álbum, mantidos na pasta `Album/` do GitHub, também serão sincronizados para esse mesmo projeto.
 3. No editor, execute `configurarPortal_` sem argumentos usando a conta que será administradora.
 4. Autorize as permissões de planilha e envio de e-mails solicitadas.
-5. A função cria a planilha privada, as abas e uma conta administrativa inicial ativa.
+5. A função cria a planilha privada, as abas (incluindo o catálogo do Álbum) e uma conta administrativa inicial ativa.
 6. Execute `verificarConfiguracaoPortal_` no editor para confirmar a configuração e obter a planilha.
 7. Mantenha a planilha privada. Não compartilhe com os fiéis.
 8. Faça testes antes de publicar a aplicação.
@@ -57,7 +57,7 @@ O link contém um segredo temporário na URL. Não o publique nem o envie a grup
 
 O Álbum é uma funcionalidade interna do Portal, não uma segunda aplicação Apps Script. Ele reutiliza a sessão já aberta pelo participante; não solicita novo login, senha ou código.
 
-O código-fonte do módulo fica na pasta `Album/` do repositório GitHub:
+O código-fonte do módulo fica na pasta `Album/` do repositório GitHub e é sincronizado para o mesmo projeto Apps Script do Portal:
 - `Album/Album.gs`: validação de sessão e autorização, além das operações administrativas de acesso.
 - `Album/AlbumView.html`: interface do módulo.
 - `Album/AlbumStyles.html`: estilos próprios do Álbum.
@@ -73,7 +73,15 @@ O código-fonte do módulo fica na pasta `Album/` do repositório GitHub:
 - A administração pode conceder ou revogar o acesso de participantes ativos no painel do Portal.
 - A interface verifica o acesso para apresentar a funcionalidade, mas toda operação do Álbum também deve validar a sessão e a permissão no servidor por meio de `albumExigirAcesso_()`.
 
-O módulo está integrado à interface, mas ainda é uma estrutura inicial: catálogo, conquistas, estatísticas, artes do Drive e renderizador M9 ainda serão implementados.
+O módulo possui catálogo inicial e fluxo de publicação pelo M9. O PNG final exportado pelo M9 é a imagem canônica exibida e impressa no Álbum; o projeto JSON e as imagens-fonte também são arquivados no Drive. As conquistas individuais e estatísticas coletivas serão implementadas em etapas posteriores.
+
+### Publicação de figurinhas pelo M9
+
+No M9, salve a carta em um deck e selecione-a na lista **Meus Decks**. O botão **Exportar figurinha para o Álbum (ZIP)** gera um pacote individual com PNG final de 600 DPI, projeto JSON e recursos originais. No Portal, entre no Álbum com a conta administradora e importe esse ZIP na seção **Publicar figurinha do M9**.
+
+O servidor valida a estrutura do pacote e grava os arquivos em uma pasta privada do Google Drive, com subpastas por identificador e versão. A aba **Álbum** da planilha mantém o catálogo e os IDs dos arquivos. A publicação não torna os arquivos públicos nem permite que participantes comuns alterem o catálogo.
+
+O Álbum exibe e imprime o próprio PNG final produzido pelo M9, em vez de recalcular a composição. Assim, não há divergência entre dois renderizadores. O projeto JSON e os recursos originais ficam guardados para futuras edições e republicações. O fluxo foi verificado sintaticamente, mas ainda precisa ser testado após sincronização e implantação no Apps Script.
 
 ## Dispositivos autorizados (primeira versão)
 

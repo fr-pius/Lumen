@@ -212,10 +212,13 @@
     adminPanel.classList.toggle('hidden', !isAdmin);
 
     if (isAdmin) {
+      carregarUsuariosAdmin();
       carregarConvitesAdmin();
       carregarAcessosAlbumAdmin();
     } else {
       // Evita manter na página dados administrativos carregados em uma sessão anterior.
+      const userList = document.getElementById('adminUserList');
+      if (userList) userList.replaceChildren();
       const inviteList = document.getElementById('adminInviteList');
       const albumAdminList = document.getElementById('albumAdminList');
       const adminNotice = document.getElementById('adminNotice');
@@ -353,6 +356,70 @@
       })
       .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminCriarConvite(token, email, hours);
+  }
+
+  function carregarUsuariosAdmin() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    google.script.run
+      .withSuccessHandler(renderizarUsuariosAdmin)
+      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
+      .portalAdminListarUsuarios(token);
+  }
+
+  function renderizarUsuariosAdmin(items) {
+    const container = document.getElementById('adminUserList');
+    container.replaceChildren();
+    if (!items || !items.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Ainda não há usuários cadastrados.';
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(function(item) {
+      const card = document.createElement('div');
+      card.className = 'invite-item';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = item.nome || 'Sem nome informado';
+      const details = document.createElement('p');
+      const date = item.cadastradoEm ? new Date(item.cadastradoEm).toLocaleDateString('pt-BR') : 'data não disponível';
+      details.textContent = item.email + ' · ' + item.estado + ' · Cadastro: ' + date;
+      info.append(name, details);
+      card.appendChild(info);
+
+      if (item.administrador) {
+        const protectedLabel = document.createElement('span');
+        protectedLabel.className = 'account-menu-empty';
+        protectedLabel.textContent = 'Administrador principal';
+        card.appendChild(protectedLabel);
+      } else if (item.estado === 'Ativo' || item.estado === 'Suspenso') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'logout-button';
+        button.textContent = item.estado === 'Ativo' ? 'Suspender acesso' : 'Reativar acesso';
+        button.addEventListener('click', function() {
+          alterarEstadoUsuarioAdmin(item.email, item.estado === 'Ativo' ? 'suspender' : 'reativar', item.nome);
+        });
+        card.appendChild(button);
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function alterarEstadoUsuarioAdmin(email, acao, nome) {
+    const suspender = acao === 'suspender';
+    const pergunta = suspender
+      ? 'Suspender o acesso de ' + (nome || email) + '? Todas as sessões e autorizações de dispositivos serão revogadas.'
+      : 'Reativar o acesso de ' + (nome || email) + '? A pessoa precisará confirmar novamente o acesso por e-mail.';
+    if (!window.confirm(pergunta)) return;
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    google.script.run
+      .withSuccessHandler(function() {
+        mostrarAdminMensagem(suspender ? 'Acesso suspenso e autorizações revogadas.' : 'Acesso reativado. Será necessária nova confirmação por e-mail.');
+        carregarUsuariosAdmin();
+      })
+      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
+      .portalAdminAlterarEstadoUsuario(token, email, acao);
   }
 
   function carregarConvitesAdmin() {

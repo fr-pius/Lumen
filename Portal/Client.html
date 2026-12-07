@@ -198,10 +198,28 @@
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
     carregarAcessoAlbum();
-    if (result.administrador) {
-      document.getElementById('adminPanel').classList.remove('hidden');
+
+    // A interface administrativa é exibida somente para a sessão do administrador.
+    // É necessário redefinir a visibilidade a cada entrada, pois contas diferentes
+    // podem ser usadas no mesmo navegador sem recarregar a página.
+    const adminPanel = document.getElementById('adminPanel');
+    const isAdmin = result.administrador === true;
+    adminPanel.classList.toggle('hidden', !isAdmin);
+
+    if (isAdmin) {
       carregarConvitesAdmin();
       carregarAcessosAlbumAdmin();
+    } else {
+      // Evita manter na página dados administrativos carregados em uma sessão anterior.
+      const inviteList = document.getElementById('adminInviteList');
+      const albumAdminList = document.getElementById('albumAdminList');
+      const adminNotice = document.getElementById('adminNotice');
+      if (inviteList) inviteList.replaceChildren();
+      if (albumAdminList) albumAdminList.replaceChildren();
+      if (adminNotice) {
+        adminNotice.textContent = '';
+        adminNotice.classList.add('hidden');
+      }
     }
   }
 

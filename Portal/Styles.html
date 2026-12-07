@@ -38,9 +38,9 @@
   .brand-logo { display: block; object-fit: contain; }
   .brand-logo-svg { display: block; width: 42px; height: 42px; flex: 0 0 auto; color: inherit; }
   .welcome-panel > .brand-logo-svg {
-    width: 88px;
-    height: 88px;
-    flex: 0 0 88px;
+    width: clamp(200px, 32vh, 280px);
+    height: clamp(200px, 32vh, 280px);
+    flex: 0 0 auto;
     margin: 0 0 18px;
   }
   .brand-mobile > .brand-logo-svg {

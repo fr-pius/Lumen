@@ -11,27 +11,39 @@
     const params = new URLSearchParams(window.location.search);
     conviteAtual = params.get('convite') || '';
     if (!conviteAtual) { verificarSessaoSalva(); return; }
+
+    // Exibe imediatamente a área de convite. Assim, uma falha de rede/servidor
+    // nunca deixa o visitante olhando apenas para a tela normal de login.
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('inviteView').classList.remove('hidden');
+    document.getElementById('inviteIntro').textContent = 'Estamos verificando seu convite. Aguarde um instante.';
+
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.valido) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-          mostrarMensagem('Este convite é inválido, expirou ou já foi utilizado. Solicite outro à administração.');
-          document.getElementById('inviteView').classList.add('hidden');
-          document.getElementById('loginView').classList.remove('hidden');
+          const mensagens = {
+            FORMATO_INVALIDO: 'O código recebido no link do convite está incompleto ou em formato inválido.',
+            NAO_ENCONTRADO: 'Este convite não foi encontrado no cadastro do Portal. Ele pode ter sido gerado por outra implantação.',
+            UTILIZADO: 'Este convite já foi utilizado para concluir um cadastro.',
+            REVOGADO: 'Este convite foi revogado pela administração.',
+            EXPIRADO: 'O prazo deste convite terminou. Solicite um novo à administração.'
+          };
+          document.getElementById('inviteIntro').textContent =
+            mensagens[result && result.motivo] || 'Não foi possível validar este convite. Solicite à administração que verifique o cadastro do convite.';
+          mostrarMensagem('O convite não pôde ser validado. Nenhum cadastro foi iniciado.');
           return;
         }
         emailCadastroAtual = String(result.email || '').toLowerCase();
-        window.history.replaceState({}, document.title, window.location.pathname);
         document.getElementById('inviteEmail').value = emailCadastroAtual;
-        document.getElementById('loginView').classList.add('hidden');
-        document.getElementById('inviteView').classList.remove('hidden');
-        if (result.expiraEm) {
-          document.getElementById('inviteIntro').textContent = 'Convite válido até ' + new Date(result.expiraEm).toLocaleString('pt-BR') + '. Confirme seus dados para criar o acesso básico.';
-        }
+        document.getElementById('inviteIntro').textContent = result.expiraEm
+          ? 'Convite válido até ' + new Date(result.expiraEm).toLocaleString('pt-BR') + '. Confirme seus dados para criar o acesso básico.'
+          : 'Convite válido. Confirme seus dados para criar o acesso básico.';
       })
-      .withFailureHandler(function() {
-        mostrarMensagem('Não foi possível verificar o convite. Tente novamente mais tarde.');
-        document.getElementById('inviteView').classList.add('hidden');
+      .withFailureHandler(function(error) {
+        const detalhe = error && error.message ? error.message : String(error || 'Erro não informado.');
+        document.getElementById('inviteIntro').textContent =
+          'O navegador recebeu o link, mas o servidor não conseguiu concluir a verificação. Detalhe: ' + detalhe.replace(/^Exception:\\s*/, '');
+        mostrarMensagem('Falha ao consultar o convite. Tente novamente ou informe esta mensagem à administração.');
       })
       .portalValidarConvite(conviteAtual);
   }

@@ -100,14 +100,16 @@
     const code = document.getElementById('inviteCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
-        document.getElementById('inviteCodeBox').classList.add('hidden');
-        document.getElementById('inviteForm').reset();
-        document.getElementById('inviteCode').value = '';
+        if (!result || !result.token || !result.deviceCredential) {
+          mostrarMensagem('O cadastro foi confirmado, mas não foi possível iniciar sua sessão. Entre com seu e-mail na tela inicial.');
+          return;
+        }
+        guardarCredencialDispositivo(emailCadastroAtual, result.deviceCredential);
         conviteAtual = '';
-        mostrarMensagem(result.mensagem || 'Cadastro básico concluído. Já pode entrar no portal.');
+        iniciarSessaoPortal(result);
       })
       .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
-      .portalConfirmarCadastro(emailCadastroAtual, code);
+      .portalConfirmarCadastro(emailCadastroAtual, code, obterIdDispositivo());
   }
 
   function obterIdDispositivo() {

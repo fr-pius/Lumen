@@ -60,6 +60,11 @@ function configurarPortal_() {
   return { configurado: true, planilhaUrl: ss.getUrl(), abas: ss.getSheets().map(s => s.getName()) };
 }
 
+/** Ponto de entrada público para executar a configuração inicial pelo editor. */
+function configurarPortal() {
+  return configurarPortal_();
+}
+
 /** Diagnóstico administrativo; função privada, não acessível por google.script.run. */
 function verificarConfiguracaoPortal_() {
   const p = PropertiesService.getScriptProperties();

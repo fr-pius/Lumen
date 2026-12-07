@@ -289,6 +289,52 @@
     padding: 10px 16px; color: var(--olive-dark); font-size: 13px; font-weight: 700;
   }
   .logout-button:hover { background: #f0eee7; }
+
+  .account-menu-wrap { position: relative; }
+  .account-avatar-button {
+    width: 44px; height: 44px; padding: 0; border: 2px solid #e7e2d4;
+    border-radius: 50%; background: var(--olive); color: #fffefa;
+    display: grid; place-items: center; transition: box-shadow .15s, border-color .15s;
+  }
+  .account-avatar-button:hover, .account-avatar-button[aria-expanded="true"] {
+    border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,154,91,.15);
+  }
+  .account-avatar { width: 100%; height: 100%; display: grid; place-items: center;
+    border-radius: 50%; font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+  .account-avatar-small { width: 40px; height: 40px; flex: 0 0 40px; font-size: 12px; }
+  .account-menu {
+    position: absolute; z-index: 50; top: calc(100% + 12px); right: 0;
+    width: min(330px, calc(100vw - 32px)); padding: 10px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--white);
+    box-shadow: 0 12px 34px rgba(35,40,30,.16);
+  }
+  .account-menu-current { display: flex; align-items: center; gap: 11px; padding: 10px 8px; }
+  .account-menu-current .account-avatar { background: var(--olive-dark); color: #fffefa; }
+  .account-menu-identity { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .account-menu-identity strong { color: var(--ink); font-size: 13px; }
+  .account-menu-identity span { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+  .account-menu-divider { height: 1px; margin: 7px 0; background: var(--line); }
+  .account-menu-heading { margin: 10px 8px 6px; color: var(--muted); font-size: 10px;
+    font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .account-list { display: grid; gap: 3px; }
+  .account-switch-item {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px;
+    border: 0; border-radius: 8px; background: transparent; color: var(--ink);
+    text-align: left;
+  }
+  .account-switch-item:hover { background: #f2f0e8; }
+  .account-switch-item .account-avatar { width: 34px; height: 34px; flex: 0 0 34px;
+    background: #e9e6dc; color: var(--olive-dark); font-size: 11px; }
+  .account-switch-email { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .account-switch-email strong { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+  .account-switch-email small { color: var(--muted); font-size: 10px; }
+  .account-menu-empty { margin: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .account-menu-action {
+    width: 100%; padding: 10px 9px; border: 0; border-radius: 7px;
+    background: transparent; color: #7a493f; text-align: left; font-size: 13px; font-weight: 650;
+  }
+  .account-menu-action:hover { background: #f7eeeb; }
+
   .app-content { max-width: 900px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) 24px; }
   .app-content h2 { margin-bottom: 10px; }
   .coming-soon {

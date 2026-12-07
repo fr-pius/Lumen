@@ -275,7 +275,7 @@ function portalSolicitarLogin(emailInformado) {
     const code = criarCodigoPortal_(email, 'LOGIN', '', '');
     enviarCodigoPortal_(email, code, 'entrar no Portal Lumen');
   }
-  return { ok: true, mensagem: 'Se o endereço corresponder a um cadastro ativo, enviaremos um código de acesso.' };
+  return { ok: true, mensagem: 'Se este e-mail estiver cadastrado e ativo, um código de acesso foi enviado. Confira sua caixa de entrada.' };
 }
 
 function portalConfirmarLogin(emailInformado, codigoInformado, deviceIdInformado) {

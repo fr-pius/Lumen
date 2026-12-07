@@ -122,6 +122,10 @@
     <?!= include('AlbumView'); ?>
   </main>
 
+  <script>
+    // Valor recebido por doGet(e), preservado mesmo se o Google redirecionar a página.
+    window.PORTAL_CONVITE_INICIAL = <?!= JSON.stringify(conviteInicial || '') ?>;
+  </script>
   <?!= include('Client'); ?>
   <?!= include('AlbumClient'); ?>
 </body>

@@ -34,6 +34,7 @@ function albumObterInicio(token) {
   return {
     ok: true,
     usuario: { nome: user.nome },
+    administrador: albumEhAdministrador_(user.email),
     mensagem: 'Acesso autorizado. Bem-vindo ao Álbum.'
   };
 }

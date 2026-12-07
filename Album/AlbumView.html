@@ -7,28 +7,51 @@
   <div class="album-module-content">
     <p class="eyebrow dark">Coleção de conquistas</p>
     <h2 id="albumModuleTitle">Álbum</h2>
-    <p class="form-intro">Um espaço para acompanhar as figurinhas conquistadas e descobrir as que ainda faltam.</p>
+    <p class="form-intro">As figurinhas são criadas no M9 e publicadas aqui com a imagem final original, o projeto editável e os recursos de origem.</p>
 
     <div id="albumModuleStatus" class="message" role="status" aria-live="polite">
       Verificando sua autorização…
     </div>
 
-    <div class="album-module-preview" aria-label="Prévia ilustrativa do álbum">
-      <div class="album-preview-card">
-        <div class="album-preview-art">✧</div>
-        <strong>Figurinha conquistada</strong>
-        <small>Prévia da coleção</small>
-      </div>
-      <div class="album-preview-card is-missing">
-        <div class="album-preview-art">?</div>
-        <strong>Espaço a conquistar</strong>
-        <small>Arte exibida desbotada</small>
-      </div>
-    </div>
+    <section id="albumAdminPublishPanel" class="album-admin-publish hidden">
+      <h3>Publicar figurinha do M9</h3>
+      <p>Selecione o pacote ZIP individual exportado pelo botão “Exportar figurinha para o Álbum” no M9. O Portal arquivará os arquivos originais no Google Drive e atualizará o catálogo.</p>
+      <label for="albumPackageFile">Pacote de publicação (.zip)</label>
+      <input id="albumPackageFile" type="file" accept=".zip,application/zip">
+      <button class="primary-button" type="button" onclick="albumImportarPacoteSelecionado()">Importar para o Álbum</button>
+      <small>Somente a administração pode publicar ou atualizar figurinhas.</small>
+    </section>
 
-    <p class="album-module-note">
-      Esta é a estrutura inicial do módulo. O catálogo, as conquistas, as estatísticas
-      e o renderizador fiel ao M9 serão acrescentados nas próximas etapas.
-    </p>
+    <section class="album-catalog-section">
+      <div class="album-catalog-heading">
+        <div>
+          <h3>Figurinhas publicadas</h3>
+          <p>Selecione uma figurinha para visualizá-la em tamanho integral.</p>
+        </div>
+        <button class="logout-button" type="button" onclick="albumCarregarCatalogo()">Atualizar</button>
+      </div>
+      <div id="albumCatalogGrid" class="album-catalog-grid">
+        <p class="album-empty">Carregando catálogo…</p>
+      </div>
+    </section>
+
+    <section id="albumStickerDetail" class="album-sticker-detail hidden">
+      <div class="album-sticker-detail-heading">
+        <div>
+          <p class="eyebrow dark">Visualização original do M9</p>
+          <h3 id="albumStickerTitle">Figurinha</h3>
+          <p id="albumStickerDescription" class="form-intro"></p>
+        </div>
+        <button class="logout-button" type="button" onclick="albumFecharFigurinha()">Fechar</button>
+      </div>
+      <div id="albumPrintArea" class="album-print-area">
+        <img id="albumStickerImage" alt="Figurinha publicada pelo M9">
+      </div>
+      <div class="album-sticker-actions">
+        <button class="primary-button" type="button" onclick="albumBaixarFigurinha()">Baixar PNG original</button>
+        <button class="logout-button" type="button" onclick="albumImprimirFigurinha()">Imprimir / salvar em PDF</button>
+      </div>
+      <p class="album-module-note">A imagem exibida é o PNG final exportado pelo próprio M9. O Álbum não redesenha textos, molduras ou ilustrações; assim, a aparência permanece idêntica à exportação original. O projeto JSON e as imagens-fonte ficam preservados no Drive.</p>
+    </section>
   </div>
 </section>

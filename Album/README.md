@@ -1,14 +1,14 @@
 # Álbum — módulo do Portal Lumen
 
-O Álbum é a primeira funcionalidade do Portal Lumen. **Não é uma aplicação Apps Script independente.** O código executável do módulo fica na pasta `Portal/`, junto da aplicação principal.
+O Álbum é uma funcionalidade interna do Portal Lumen. **Não é uma aplicação Apps Script independente.** No GitHub, seu código-fonte fica organizado nesta pasta `Album/`, separado dos arquivos gerais do Portal.
 
-Arquivos executáveis:
-- `Portal/Album.gs`
-- `Portal/AlbumView.html`
-- `Portal/AlbumStyles.html`
-- `Portal/AlbumClient.html`
+Arquivos do módulo:
+- `Album/Album.gs`
+- `Album/AlbumView.html`
+- `Album/AlbumStyles.html`
+- `Album/AlbumClient.html`
 
-Esta pasta contém somente a documentação e as decisões funcionais do projeto.
+No projeto Google Apps Script, esses arquivos serão sincronizados para o mesmo projeto do Portal. O editor do Apps Script não oferece pastas internas; a separação em pastas é mantida no repositório GitHub.
 
 ## Autenticação e autorização
 
@@ -25,7 +25,7 @@ Esta pasta contém somente a documentação e as decisões funcionais do projeto
 - **Google Sheets:** participantes, permissões, catálogo e conquistas.
 - **Google Drive:** artes-base das figurinhas.
 - **Navegador:** composição das figurinhas personalizadas e estados não conquistados, seguindo o método visual do M9.
-- **GitHub:** versionamento do código-fonte.
+- **GitHub:** versionamento do código-fonte, separado na pasta `Album/`.
 
 Cada figurinha terá uma arte-base armazenada uma única vez. Nome, número e data da conquista serão dados, não arquivos de imagem. O navegador combinará a arte-base com os dados da conquista sempre que o álbum for aberto. Não serão criadas cópias PNG permanentes para cada participante.
 
@@ -42,7 +42,6 @@ Os espaços não conquistados usarão a mesma arte-base com tratamento visual de
 ## Estado atual
 
 A integração inicial com a sessão do Portal e a permissão `ALBUM_ACESSAR` está preparada. A interface de coleção é provisória. Ainda faltam catálogo, conquistas, estatísticas, armazenamento das artes-base no Drive e renderizador fiel ao M9.
-
 
 ## Referência de renderização: M9
 

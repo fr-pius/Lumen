@@ -12,7 +12,7 @@ Aplicativo reservado à comunidade paroquial, executado no Google Apps Script. O
 ## Configuração inicial
 
 1. Crie um projeto independente no Google Apps Script.
-2. Copie os quatro arquivos para o projeto com os mesmos nomes.
+2. Copie os arquivos gerais do Portal para o projeto com os mesmos nomes. Os arquivos do módulo Álbum, mantidos na pasta `Album/` do GitHub, também serão sincronizados para esse mesmo projeto.
 3. No editor, execute `configurarPortal_` sem argumentos usando a conta que será administradora.
 4. Autorize as permissões de planilha e envio de e-mails solicitadas.
 5. A função cria a planilha privada, as abas e uma conta administrativa inicial ativa.
@@ -53,16 +53,15 @@ O link contém um segredo temporário na URL. Não o publique nem o envie a grup
 - Apps Script tem cotas de envio e execução; há limites de envio por e-mail e um teto global diário de códigos.
 - Antes de abrir à comunidade, testar criação, expiração, revogação e uso único de convites; vínculo ao e-mail; cadastro; login; logout; suspensão; e permissões de administrador.
 
-
 ## Módulo Álbum
 
 O Álbum é uma funcionalidade interna do Portal, não uma segunda aplicação Apps Script. Ele reutiliza a sessão já aberta pelo participante; não solicita novo login, senha ou código.
 
-Arquivos do módulo:
-- `Album.gs`: validação de sessão e autorização, além das operações administrativas de acesso.
-- `AlbumView.html`: interface do módulo.
-- `AlbumStyles.html`: estilos próprios do Álbum.
-- `AlbumClient.html`: navegação entre o Portal e o Álbum.
+O código-fonte do módulo fica na pasta `Album/` do repositório GitHub:
+- `Album/Album.gs`: validação de sessão e autorização, além das operações administrativas de acesso.
+- `Album/AlbumView.html`: interface do módulo.
+- `Album/AlbumStyles.html`: estilos próprios do Álbum.
+- `Album/AlbumClient.html`: navegação entre o Portal e o Álbum.
 
 ### Autorização
 
@@ -75,7 +74,6 @@ Arquivos do módulo:
 - A interface verifica o acesso para apresentar a funcionalidade, mas toda operação do Álbum também deve validar a sessão e a permissão no servidor por meio de `albumExigirAcesso_()`.
 
 O módulo está integrado à interface, mas ainda é uma estrutura inicial: catálogo, conquistas, estatísticas, artes do Drive e renderizador M9 ainda serão implementados.
-
 
 ## Dispositivos autorizados (primeira versão)
 

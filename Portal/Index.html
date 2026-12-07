@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <base target="_top">
-  <title>Portal Lumen</title>
+  <title>Lumen: o Portal da Paróquia</title>
   <?!= include('Styles'); ?>
   <!-- Integração do Álbum temporariamente desativada. -->
 </head>
@@ -12,8 +12,11 @@
     <section class="welcome-panel">
       <?!= include('Logo'); ?>
       <p class="eyebrow">Mosteiro da Santa Cruz</p>
-      <h1>Portal da<br>Comunidade</h1>
-      <p class="welcome-copy">Um espaço reservado para os membros da comunidade, com informações e serviços paroquiais.</p>
+      <div class="welcome-wordmark">
+        <h1>Lumen</h1>
+        <p class="welcome-subtitle">o Portal da Paróquia</p>
+      </div>
+      <p class="welcome-copy">Um espaço de encontro com a vida paroquial: informações, serviços e iniciativas da nossa comunidade.</p>
       <div class="feature-list">
         <div><span class="feature-mark">✦</span> Informações e notícias</div>
         <div><span class="feature-mark">✦</span> Confissões e eventos</div>
@@ -26,11 +29,11 @@
       <div class="access-inner">
         <div class="brand-mobile">
           <?!= include('Logo'); ?>
-          <span>Portal Lumen</span>
+          <span class="mobile-wordmark"><strong>Lumen</strong><small>o Portal da Paróquia</small></span>
         </div>
 
         <div id="loginView" class="form-view">
-          <p class="eyebrow dark">Acesso da comunidade</p>
+          <p class="eyebrow dark">Acesso à comunidade paroquial</p>
           <h2>Bem-vindo</h2>
           <p class="form-intro">Entre com o e-mail confirmado no seu cadastro. Enviaremos um código temporário.</p>
           <form id="loginForm" onsubmit="enviarLogin(event)">
@@ -66,14 +69,14 @@
           <p class="privacy-note">Após confirmar o e-mail, o convite será consumido e seu acesso básico ficará ativo.</p>
         </div>
         <div id="message" class="message hidden" role="status" aria-live="polite"></div>
-        <p class="footer-note">Portal Lumen · <span id="year"></span></p>
+        <p class="footer-note">Lumen · <span id="year"></span></p>
       </div>
     </section>
   </main>
 
   <main id="appShell" class="app-shell hidden">
     <header class="app-header">
-      <div class="app-brand"><?!= include('Logo'); ?><span>Portal Lumen</span></div>
+      <div class="app-brand"><?!= include('Logo'); ?><span>Lumen</span></div>
       <button class="logout-button" type="button" onclick="sairPortal()">Sair</button>
     </header>
     <div id="portalHomeContent">

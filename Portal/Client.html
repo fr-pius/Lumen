@@ -183,11 +183,11 @@
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
-    // Álbum temporariamente desativado: carregarAcessoAlbum();
+    carregarAcessoAlbum();
     if (result.administrador) {
       document.getElementById('adminPanel').classList.remove('hidden');
       carregarConvitesAdmin();
-      // Álbum temporariamente desativado: carregarAcessosAlbumAdmin();
+      carregarAcessosAlbumAdmin();
     }
   }
 

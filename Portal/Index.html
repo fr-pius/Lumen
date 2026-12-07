@@ -35,11 +35,11 @@
         <div id="loginView" class="form-view">
           <p class="eyebrow dark">Acesso à comunidade paroquial</p>
           <h2>Bem-vindo</h2>
-          <p class="form-intro">Entre com o e-mail confirmado no seu cadastro. Enviaremos um código temporário.</p>
+          <p class="form-intro">Informe o e-mail confirmado no seu cadastro. Se este navegador já estiver autorizado, o portal abrirá diretamente; caso contrário, enviaremos um código por e-mail.</p>
           <form id="loginForm" onsubmit="enviarLogin(event)">
             <label for="loginEmail">E-mail</label>
             <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
-            <button class="primary-button" type="submit">Enviar código de acesso</button>
+            <button class="primary-button" type="submit">Entrar</button>
           </form>
           <div id="loginCodeBox" class="code-box hidden">
             <label for="loginCode">Código recebido por e-mail</label>

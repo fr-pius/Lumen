@@ -6,6 +6,10 @@
 
   document.getElementById('year').textContent = new Date().getFullYear();
   document.addEventListener('DOMContentLoaded', iniciarPortal);
+  document.addEventListener('click', fecharMenuContaAoClicarFora);
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') fecharMenuConta();
+  });
 
   function iniciarPortal() {
     const params = new URLSearchParams(window.location.search);
@@ -197,6 +201,7 @@
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
+    atualizarMenuConta(result.usuario || {});
     carregarAcessoAlbum();
 
     // A interface administrativa é exibida somente para a sessão do administrador.
@@ -221,6 +226,118 @@
         adminNotice.classList.add('hidden');
       }
     }
+  }
+
+  function iniciaisPerfil(texto) {
+    const partes = String(texto || '').trim().split(/[\\s._-]+/).filter(Boolean);
+    if (!partes.length) return '?';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function atualizarMenuConta(usuario) {
+    const nome = String(usuario.nome || 'Membro da comunidade');
+    const email = String(usuario.email || '').trim().toLowerCase();
+    const iniciais = iniciaisPerfil(nome);
+    document.getElementById('accountAvatar').textContent = iniciais;
+    document.getElementById('accountMenuAvatar').textContent = iniciais;
+    document.getElementById('accountMenuName').textContent = nome;
+    document.getElementById('accountMenuEmail').textContent = email;
+
+    const list = document.getElementById('accountList');
+    list.replaceChildren();
+    const credentials = obterCredenciaisDispositivos();
+    const otherAccounts = Object.keys(credentials)
+      .map(function(address) { return address.trim().toLowerCase(); })
+      .filter(function(address, index, all) {
+        return address && address !== email && credentials[address] && all.indexOf(address) === index;
+      })
+      .sort();
+
+    if (!otherAccounts.length) {
+      const empty = document.createElement('p');
+      empty.className = 'account-menu-empty';
+      empty.textContent = 'Nenhuma outra conta está autorizada neste dispositivo.';
+      list.appendChild(empty);
+      return;
+    }
+
+    otherAccounts.forEach(function(address) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'account-switch-item';
+      button.setAttribute('role', 'menuitem');
+
+      const avatar = document.createElement('span');
+      avatar.className = 'account-avatar';
+      avatar.textContent = iniciaisPerfil(address.split('@')[0]);
+
+      const identity = document.createElement('span');
+      identity.className = 'account-switch-email';
+      const label = document.createElement('strong');
+      label.textContent = address;
+      const note = document.createElement('small');
+      note.textContent = 'Conta salva neste dispositivo';
+      identity.append(label, note);
+      button.append(avatar, identity);
+      button.addEventListener('click', function() { alternarParaConta(address); });
+      list.appendChild(button);
+    });
+  }
+
+  function alternarMenuConta() {
+    const menu = document.getElementById('accountMenu');
+    const button = document.getElementById('accountMenuButton');
+    const opening = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !opening);
+    button.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  }
+
+  function fecharMenuConta() {
+    const menu = document.getElementById('accountMenu');
+    const button = document.getElementById('accountMenuButton');
+    if (!menu || !button) return;
+    menu.classList.add('hidden');
+    button.setAttribute('aria-expanded', 'false');
+  }
+
+  function fecharMenuContaAoClicarFora(event) {
+    const wrapper = document.querySelector('.account-menu-wrap');
+    if (wrapper && !wrapper.contains(event.target)) fecharMenuConta();
+  }
+
+  function alternarParaConta(email) {
+    const address = String(email || '').trim().toLowerCase();
+    const credentials = obterCredenciaisDispositivos();
+    const credential = credentials[address];
+    if (!address || !credential) return;
+
+    fecharMenuConta();
+    const currentToken = localStorage.getItem(PORTAL_SESSION_KEY);
+    localStorage.removeItem(PORTAL_SESSION_KEY);
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('authShell').classList.remove('hidden');
+    const albumView = document.getElementById('albumModuleView');
+    if (albumView) albumView.classList.add('hidden');
+    const home = document.getElementById('portalHomeContent');
+    if (home) home.classList.remove('hidden');
+    document.getElementById('loginEmail').value = address;
+    document.getElementById('loginCodeBox').classList.add('hidden');
+    document.getElementById('loginCode').value = '';
+    emailLoginAtual = address;
+    limparMensagem();
+
+    if (currentToken) google.script.run.portalEncerrarSessao(currentToken);
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (result && result.autenticado && result.token) {
+          iniciarSessaoPortal(result);
+          return;
+        }
+        solicitarCodigoEmail();
+      })
+      .withFailureHandler(function() { solicitarCodigoEmail(); })
+      .portalEntrarDispositivo(address, obterIdDispositivo(), credential);
   }
 
   function criarConviteAdmin(event) {
@@ -290,6 +407,7 @@
   }
 
   function sairPortal() {
+    fecharMenuConta();
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     localStorage.removeItem(PORTAL_SESSION_KEY);
     document.getElementById('appShell').classList.add('hidden');

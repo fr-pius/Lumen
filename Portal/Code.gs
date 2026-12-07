@@ -21,7 +21,8 @@ const PORTAL_HEADERS = {
   'Códigos': ['E-mail','Finalidade','Hash do código','Criado em','Expira em','Tentativas','Consumido em','Nome temporário','Telefone temporário','Hash do convite'],
   'Convites': ['Hash do convite','E-mail convidado','Criado por','Criado em','Expira em','Utilizado em','Revogado em'],
   'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em'],
-  'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável','Expira em']
+  'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável','Expira em'],
+  'Álbum': ['ID','Versão','Deck','Nome','Número','Título','Explicação','Breve descrição','Largura (cm)','Resolução (DPI)','PNG Drive ID','Projeto Drive ID','Ilustração Drive ID','Moldura Drive ID','Pasta Drive ID','Estado','Publicado por','Publicado em']
 };
 
 function doGet() {

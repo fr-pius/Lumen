@@ -352,6 +352,20 @@ function albumObterAbaCatalogo_() {
   return sheet;
 }
 
+/** Executar uma vez no editor Apps Script após sincronizar esta versão.
+ * Cria a aba de catálogo e a pasta privada do Drive, solicitando as permissões necessárias.
+ */
+function albumPrepararArmazenamento_() {
+  const sheet = albumObterAbaCatalogo_();
+  const folder = albumObterPastaRaizDrive_();
+  return {
+    preparado: true,
+    aba: sheet.getName(),
+    pastaDrive: folder.getName(),
+    pastaUrl: folder.getUrl()
+  };
+}
+
 function albumObterPastaRaizDrive_() {
   const props = PropertiesService.getScriptProperties();
   const savedId = props.getProperty(ALBUM_DRIVE_FOLDER_PROPERTY);

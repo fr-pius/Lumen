@@ -25,8 +25,11 @@ const PORTAL_HEADERS = {
   'Álbum': ['ID','Versão','Deck','Nome','Número','Título','Explicação','Breve descrição','Largura (cm)','Resolução (DPI)','PNG Drive ID','Projeto Drive ID','Ilustração Drive ID','Moldura Drive ID','Pasta Drive ID','Estado','Publicado por','Publicado em']
 };
 
-function doGet() {
-  return HtmlService.createTemplateFromFile('Index').evaluate()
+function doGet(e) {
+  const template = HtmlService.createTemplateFromFile('Index');
+  // Captura o convite no servidor, antes de qualquer redirecionamento do Web App.
+  template.conviteInicial = e && e.parameter ? String(e.parameter.convite || '') : '';
+  return template.evaluate()
     .setTitle(PORTAL_CONFIG.APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

@@ -102,10 +102,12 @@ function portalSolicitarCadastro(dados, convite) {
   return { ok: true, mensagem: 'Enviamos um código de confirmação para o endereço informado.' };
 }
 
-function portalConfirmarCadastro(emailInformado, codigoInformado) {
+function portalConfirmarCadastro(emailInformado, codigoInformado, deviceIdInformado) {
   const email = normalizarEmailPortal_(emailInformado);
   const code = normalizarCodigoPortal_(codigoInformado);
+  const deviceId = normalizarIdDispositivoPortal_(deviceIdInformado);
   if (!emailValidoPortal_(email) || code.length !== 8) throw new Error('E-mail ou código inválido.');
+  if (!deviceId) throw new Error('Não foi possível identificar este navegador. Atualize a página e tente novamente.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -123,13 +125,36 @@ function portalConfirmarCadastro(emailInformado, codigoInformado) {
       codes.getRange(row, 7).setValue(new Date());
       throw new Error('Já existe um cadastro associado a este e-mail.');
     }
+
     const inviteData = inviteSheet.getRange(inviteRow, 1, 1, 7).getValues()[0];
     const now = new Date();
     users.appendRow([Utilities.getUuid(), values[7], email, values[8], 'Ativo', now, now, now, inviteData[2], '', 'Cadastro inicial por convite; permissões básicas.']);
     codes.getRange(row, 7).setValue(now);
     inviteSheet.getRange(inviteRow, 6).setValue(now);
-    registrarHistoricoPortal_(ss, email, 'CADASTRO POR CONVITE', email, 'E-mail confirmado; acesso básico ativado.');
-    return { ok: true, mensagem: 'E-mail confirmado. Seu cadastro básico está ativo; entre com seu e-mail para acessar o portal.' };
+
+    // A confirmação do e-mail também autoriza o primeiro navegador e inicia a sessão.
+    const devices = ss.getSheetByName('Dispositivos');
+    const deviceLast = devices.getLastRow();
+    if (deviceLast >= 2) {
+      const deviceRows = devices.getRange(2, 1, deviceLast - 1, 7).getValues();
+      deviceRows.forEach((r, i) => {
+        if (normalizarEmailPortal_(r[0]) === email && !r[5]) devices.getRange(i + 2, 6).setValue(now);
+      });
+    }
+    const credential = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+    const deviceExpiry = calcularExpiracaoDispositivoPortal_(now);
+    devices.appendRow([email, deviceId, hashPortal_(credential), now, now, '', 'Navegador autorizado', deviceExpiry]);
+    revogarSessoesEmailPortal_(ss, email, now);
+    const session = criarSessaoPortal_(ss, email, now);
+
+    registrarHistoricoPortal_(ss, email, 'CADASTRO E PRIMEIRO ACESSO', email, 'E-mail confirmado; cadastro básico ativado e primeiro dispositivo autorizado.');
+    return {
+      ok: true,
+      token: session.token,
+      expiraEm: session.expiraEm,
+      deviceCredential: credential,
+      mensagem: 'E-mail confirmado. Seu cadastro está ativo e o Portal Lumen já está aberto.'
+    };
   } finally {
     lock.releaseLock();
   }

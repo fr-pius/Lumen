@@ -224,6 +224,84 @@ function portalAdminListarConvites(tokenSessao) {
   })).reverse().slice(0,50);
 }
 
+function portalAdminListarUsuarios(tokenSessao) {
+  validarAdministradorPortal_(tokenSessao);
+  const ss = obterPlanilhaPortal_();
+  const sheet = ss.getSheetByName('Usuários');
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const adminEmail = normalizarEmailPortal_(PropertiesService.getScriptProperties().getProperty(PORTAL_CONFIG.ADMIN_PROPERTY));
+  const now = Date.now();
+  return sheet.getRange(2, 1, last - 1, 11).getValues().map(r => {
+    const email = normalizarEmailPortal_(r[2]);
+    const expira = r[9] instanceof Date ? r[9] : null;
+    let estado = String(r[4] || 'Indefinido');
+    if (estado === 'Ativo' && expira && expira.getTime() <= now) estado = 'Expirado';
+    return {
+      nome: String(r[1] || ''),
+      email: email,
+      estado: estado,
+      cadastradoEm: r[5] instanceof Date ? r[5].toISOString() : '',
+      administrador: email === adminEmail
+    };
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/** Suspende ou reativa uma conta. A suspensão invalida sessões e dispositivos imediatamente. */
+function portalAdminAlterarEstadoUsuario(tokenSessao, emailInformado, acao) {
+  const admin = validarAdministradorPortal_(tokenSessao);
+  const email = normalizarEmailPortal_(emailInformado);
+  const operacao = String(acao || '').trim().toLowerCase();
+  if (!emailValidoPortal_(email)) throw new Error('Usuário inválido.');
+  const configuredAdmin = normalizarEmailPortal_(PropertiesService.getScriptProperties().getProperty(PORTAL_CONFIG.ADMIN_PROPERTY));
+  if (email === configuredAdmin) throw new Error('A conta administrativa principal não pode ser suspensa por esta ferramenta.');
+  if (operacao !== 'suspender' && operacao !== 'reativar') throw new Error('Ação administrativa inválida.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = obterPlanilhaPortal_();
+    const users = ss.getSheetByName('Usuários');
+    const row = localizarLinhaEmailPortal_(users, email);
+    if (!row) throw new Error('Usuário não encontrado.');
+    const estadoAtual = String(users.getRange(row, 5).getValue() || '');
+    const novoEstado = operacao === 'suspender' ? 'Suspenso' : 'Ativo';
+    if (operacao === 'suspender' && estadoAtual !== 'Ativo') throw new Error('Somente usuários ativos podem ser suspensos.');
+    if (operacao === 'reativar' && estadoAtual !== 'Suspenso') throw new Error('Somente usuários suspensos podem ser reativados.');
+
+    const now = new Date();
+    users.getRange(row, 5).setValue(novoEstado);
+    if (operacao === 'suspender') {
+      revogarSessoesEmailPortal_(ss, email, now);
+      const devices = ss.getSheetByName('Dispositivos');
+      const lastDevice = devices.getLastRow();
+      if (lastDevice >= 2) {
+        const rows = devices.getRange(2, 1, lastDevice - 1, 8).getValues();
+        rows.forEach((r, i) => {
+          if (normalizarEmailPortal_(r[0]) === email && !r[5]) devices.getRange(i + 2, 6).setValue(now);
+        });
+      }
+      const codes = ss.getSheetByName('Códigos');
+      const lastCode = codes.getLastRow();
+      if (lastCode >= 2) {
+        const rows = codes.getRange(2, 1, lastCode - 1, 10).getValues();
+        rows.forEach((r, i) => {
+          if (normalizarEmailPortal_(r[0]) === email && !r[6]) codes.getRange(i + 2, 7).setValue(now);
+        });
+      }
+    }
+    registrarHistoricoPortal_(ss, admin.email,
+      operacao === 'suspender' ? 'USUÁRIO SUSPENSO' : 'USUÁRIO REATIVADO',
+      email,
+      operacao === 'suspender'
+        ? 'Acesso suspenso; sessões, dispositivos autorizados e códigos pendentes revogados.'
+        : 'Acesso reativado; será necessária nova confirmação por e-mail no próximo acesso.');
+    return {ok: true, estado: novoEstado};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function portalAdminRevogarConvite(tokenSessao, hash) {
   const admin = validarAdministradorPortal_(tokenSessao);
   const sheet = obterPlanilhaPortal_().getSheetByName('Convites');

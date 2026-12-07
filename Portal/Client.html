@@ -9,7 +9,7 @@
 
   function iniciarPortal() {
     const params = new URLSearchParams(window.location.search);
-    conviteAtual = params.get('convite') || '';
+    conviteAtual = params.get('convite') || window.PORTAL_CONVITE_INICIAL || '';
     if (!conviteAtual) { verificarSessaoSalva(); return; }
 
     // Exibe imediatamente a área de convite. Assim, uma falha de rede/servidor

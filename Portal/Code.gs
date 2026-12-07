@@ -134,12 +134,33 @@ function portalConfirmarCadastro(emailInformado, codigoInformado) {
 
 function portalValidarConvite(token) {
   const raw = String(token || '').trim();
-  if (raw.length < 40 || raw.length > 200) return { valido: false };
+  if (raw.length < 40 || raw.length > 200) return { valido: false, motivo: 'FORMATO_INVALIDO' };
+
   const sheet = obterPlanilhaPortal_().getSheetByName('Convites');
-  const row = localizarConviteHashPortal_(sheet, hashPortal_(raw), '');
-  if (!row) return { valido: false };
-  const r = sheet.getRange(row, 1, 1, 7).getValues()[0];
-  return { valido: true, email: r[1], expiraEm: r[4] instanceof Date ? r[4].toISOString() : '' };
+  if (!sheet) throw new Error('A aba "Convites" não existe na planilha do Portal.');
+
+  const hash = hashPortal_(raw);
+  const last = sheet.getLastRow();
+  if (last < 2) return { valido: false, motivo: 'NAO_ENCONTRADO' };
+
+  const rows = sheet.getRange(2, 1, last - 1, 7).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (String(r[0] || '').trim() !== hash) continue;
+
+    if (r[5]) return { valido: false, motivo: 'UTILIZADO' };
+    if (r[6]) return { valido: false, motivo: 'REVOGADO' };
+    if (!(r[4] instanceof Date) || r[4].getTime() <= Date.now()) {
+      return { valido: false, motivo: 'EXPIRADO' };
+    }
+    return {
+      valido: true,
+      email: normalizarEmailPortal_(r[1]),
+      expiraEm: r[4].toISOString()
+    };
+  }
+
+  return { valido: false, motivo: 'NAO_ENCONTRADO' };
 }
 
 function portalAdminCriarConvite(tokenSessao, emailInformado, horasValidade) {

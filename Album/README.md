@@ -1,14 +1,6 @@
 # Álbum — módulo do Portal Lumen
 
-O Álbum é uma funcionalidade interna do Portal Lumen. **Não é uma aplicação Apps Script independente.** No GitHub, seu código-fonte fica organizado nesta pasta `Album/`, separado dos arquivos gerais do Portal.
-
-Arquivos do módulo:
-- `Album/Album.gs`
-- `Album/AlbumView.html`
-- `Album/AlbumStyles.html`
-- `Album/AlbumClient.html`
-
-No projeto Google Apps Script, esses arquivos serão sincronizados para o mesmo projeto do Portal. O editor do Apps Script não oferece pastas internas; a separação em pastas é mantida no repositório GitHub.
+O Álbum é uma funcionalidade interna do Portal Lumen. **Não é uma aplicação Apps Script independente.** No GitHub, seu código-fonte fica organizado nesta pasta `Album/`, separado dos arquivos gerais do Portal. Na sincronização para o Apps Script, os arquivos HTML e GS do módulo são criados no mesmo projeto do Portal, com seus nomes-base.
 
 ## Autenticação e autorização
 
@@ -17,42 +9,61 @@ No projeto Google Apps Script, esses arquivos serão sincronizados para o mesmo 
 - A operação de acesso é `ALBUM_ACESSAR`, registrada na aba **Permissões** da planilha privada do Portal.
 - Sem autorização, o Álbum recusa o acesso.
 - O servidor verifica a sessão e a autorização em cada operação protegida.
-- O administrador principal do Portal possui acesso administrativo permanente e pode conceder ou revogar o acesso dos demais participantes.
+- O administrador principal do Portal possui acesso administrativo permanente.
+- Somente a administração pode publicar ou atualizar figurinhas no catálogo.
 
-## Arquitetura e armazenamento
+## Criação e publicação pelo M9
 
-- **Google Apps Script:** aplicação web, autenticação, autorização e regras do Álbum.
-- **Google Sheets:** participantes, permissões, catálogo e conquistas.
-- **Google Drive:** artes-base das figurinhas.
-- **Navegador:** composição das figurinhas personalizadas e estados não conquistados, seguindo o método visual do M9.
-- **GitHub:** versionamento do código-fonte, separado na pasta `Album/`.
+O **M9 é a ferramenta oficial de criação**. A figurinha é editada e salva em um deck no M9. Depois, o administrador seleciona o deck e a carta e utiliza o botão **Exportar figurinha para o Álbum (ZIP)**.
 
-Cada figurinha terá uma arte-base armazenada uma única vez. Nome, número e data da conquista serão dados, não arquivos de imagem. O navegador combinará a arte-base com os dados da conquista sempre que o álbum for aberto. Não serão criadas cópias PNG permanentes para cada participante.
+O pacote individual contém:
+- `figurinha.png`: captura final produzida pelo próprio M9, em 600 DPI;
+- `projeto.json`: projeto editável no formato `BMM-card-layout`, com campos, dimensões e posições;
+- `recursos/ilustracao.*`: ilustração original;
+- `recursos/moldura.*`: moldura original, quando existente;
+- `indice.json`: catálogo do pacote.
 
-Os espaços não conquistados usarão a mesma arte-base com tratamento visual desbotado, sem dados pessoais de conquista. A seleção continuará permitindo consultar estatísticas coletivas.
+No Portal, o administrador importa esse ZIP. O navegador lê o pacote e envia os arquivos ao Apps Script. O servidor valida o formato, guarda os arquivos no Google Drive privado e registra os metadados na aba **Álbum** da planilha.
 
-## Privacidade
+A publicação não exige compartilhar a sessão do Portal com o M9 nem expor credenciais. O envio é iniciado dentro do Portal autenticado e a operação de gravação é restrita à administração.
 
-- Cada participante verá somente seu próprio álbum.
-- Estatísticas coletivas serão compartilhadas sem revelar nomes reais.
-- Identificadores públicos pseudônimos como U1, U2 e U3 serão usados nas estatísticas.
-- Os arquivos privados do Drive não serão expostos diretamente.
-- O acesso a dados e imagens será validado no servidor.
+## Fidelidade visual e armazenamento
 
-## Estado atual
+O PNG final exportado pelo M9 é a **imagem canônica** apresentada no Álbum. O Álbum não redesenha textos, fontes, molduras ou ilustrações; mostra exatamente os pixels produzidos pelo M9. A impressão e o download utilizam esse mesmo PNG.
 
-A integração inicial com a sessão do Portal e a permissão `ALBUM_ACESSAR` está preparada. A interface de coleção é provisória. Ainda faltam catálogo, conquistas, estatísticas, armazenamento das artes-base no Drive e renderizador fiel ao M9.
+O projeto JSON e as imagens-fonte também são preservados no Drive, organizados por identificador e versão. Isso mantém a possibilidade de recuperar o projeto no M9, corrigir a figurinha e publicar uma nova versão. A planilha aponta para os arquivos correspondentes no Drive.
 
-## Referência de renderização: M9
+- **Google Apps Script:** autenticação, autorização, importação e regras do Álbum.
+- **Google Sheets:** catálogo, metadados e, em etapa posterior, conquistas individuais.
+- **Google Drive:** PNG final, projeto JSON, ilustração e moldura originais.
+- **M9:** criação, edição e geração do pacote de publicação.
+- **Navegador:** leitura do ZIP, visualização, download e impressão do PNG canônico.
+- **GitHub:** versionamento do código-fonte.
 
-O arquivo de referência é [M9.html no BMM](https://github.com/fr-pius/BMM/blob/main/M9.html). A leitura inicial confirmou que o formato salvo pelo M9 é `BMM-card-layout`, versão 3, com os campos principais:
+O sistema mantém uma cópia de cada recurso por versão publicada, não uma imagem personalizada por participante.
 
-- `fields`: número, título, explicação, breve descrição, data de recebimento e nome;
-- `artData`: ilustração central;
-- `frameData` ou `framePath`: moldura;
-- `artBg`: cor de preenchimento;
-- `boxes`: dimensões ajustáveis das caixas.
+## Privacidade e acesso
 
-O renderizador do Portal deve aproveitar a composição e o ajuste automático de tipografia do M9, mas usar as posições fixas atuais definidas no próprio M9. O arquivo antigo `album.html` do BMM tem coordenadas anteriores e lê decks do IndexedDB local; portanto, não deve ser copiado diretamente como solução do Portal.
+- Cada participante precisa ter permissão `ALBUM_ACESSAR`.
+- O catálogo e as imagens são fornecidos por funções do servidor que verificam a sessão.
+- Os arquivos no Drive permanecem privados; o navegador recebe a imagem somente após a autorização.
+- A publicação e atualização do catálogo são exclusivas da administração.
+- As futuras conquistas individuais e estatísticas pseudônimas serão implementadas em etapa própria.
 
-Na integração, a ilustração e a moldura serão cadastradas uma única vez como arte-base no Drive. Os dados de cada conquista serão combinados com essa base no navegador, sem gerar PNGs permanentes por participante.
+## Estado desta etapa
+
+Implementado no código:
+1. Botão no M9 para exportar uma única figurinha no formato de pacote.
+2. Alinhamento dos metadados de resolução com a captura atual de 600 DPI.
+3. Importação do pacote no módulo Álbum, restrita ao administrador.
+4. Armazenamento versionado no Drive e registro no catálogo da planilha.
+5. Catálogo visual, abertura da imagem original, download do PNG e impressão/salvamento em PDF.
+
+Ainda precisa de teste no ambiente real do Apps Script: sincronizar os arquivos, autorizar o acesso ao Drive, publicar uma nova versão do Portal, exportar uma figurinha de teste no M9 e importá-la pelo Portal. A implementação foi verificada sintaticamente, mas não foi executada em uma implantação real.
+
+## Próximas etapas
+
+- Testar uma publicação real e conferir dimensões, resolução e fidelidade impressa.
+- Implementar a atribuição de conquistas a cada participante.
+- Exibir as figurinhas não conquistadas em estado desbotado.
+- Implementar estatísticas coletivas com identificadores pseudônimos.

@@ -77,7 +77,27 @@
   <main id="appShell" class="app-shell hidden">
     <header class="app-header">
       <div class="app-brand"><?!= include('Logo'); ?><span>Lumen</span></div>
-      <button class="logout-button" type="button" onclick="sairPortal()">Sair</button>
+      <div class="account-menu-wrap">
+        <button id="accountMenuButton" class="account-avatar-button" type="button"
+          aria-label="Abrir menu da conta" aria-haspopup="true" aria-expanded="false"
+          onclick="alternarMenuConta()">
+          <span id="accountAvatar" class="account-avatar">--</span>
+        </button>
+        <div id="accountMenu" class="account-menu hidden" role="menu" aria-labelledby="accountMenuButton">
+          <div class="account-menu-current">
+            <span id="accountMenuAvatar" class="account-avatar account-avatar-small">--</span>
+            <div class="account-menu-identity">
+              <strong id="accountMenuName">Conta atual</strong>
+              <span id="accountMenuEmail"></span>
+            </div>
+          </div>
+          <div class="account-menu-divider"></div>
+          <p class="account-menu-heading">Alternar conta</p>
+          <div id="accountList" class="account-list"></div>
+          <div class="account-menu-divider"></div>
+          <button class="account-menu-action" type="button" role="menuitem" onclick="sairPortal()">Sair</button>
+        </div>
+      </div>
     </header>
     <div id="portalHomeContent">
     <section class="app-content">

@@ -1,4 +1,6 @@
 <script>
+  let albumImagemAtual = null;
+
   function carregarAcessoAlbum() {
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const allowedCard = document.getElementById('albumAccessCard');
@@ -39,7 +41,9 @@
         }
         document.getElementById('portalHomeContent').classList.add('hidden');
         document.getElementById('albumModuleView').classList.remove('hidden');
+        document.getElementById('albumAdminPublishPanel').classList.toggle('hidden', !result.administrador);
         status.textContent = result.mensagem || 'Acesso autorizado.';
+        albumCarregarCatalogo();
       })
       .withFailureHandler(function(error) {
         status.textContent = mensagemErro(error);
@@ -50,6 +54,243 @@
   function voltarAoPortal() {
     document.getElementById('albumModuleView').classList.add('hidden');
     document.getElementById('portalHomeContent').classList.remove('hidden');
+    albumFecharFigurinha();
+  }
+
+  function albumCarregarCatalogo() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const grid = document.getElementById('albumCatalogGrid');
+    grid.textContent = 'Carregando catálogo…';
+    google.script.run
+      .withSuccessHandler(albumRenderizarCatalogo)
+      .withFailureHandler(function(error) {
+        grid.textContent = mensagemErro(error);
+      })
+      .albumListarFigurinhas(token);
+  }
+
+  function albumRenderizarCatalogo(items) {
+    const grid = document.getElementById('albumCatalogGrid');
+    grid.replaceChildren();
+    if (!items || !items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'album-empty';
+      empty.textContent = 'Ainda não há figurinhas publicadas. A administração poderá enviá-las diretamente pelo pacote exportado no M9.';
+      grid.appendChild(empty);
+      return;
+    }
+
+    items.forEach(function(item) {
+      const card = document.createElement('article');
+      card.className = 'album-catalog-card';
+
+      const number = document.createElement('span');
+      number.className = 'album-catalog-number';
+      number.textContent = item.numero ? 'Nº ' + item.numero : 'Figurinha';
+
+      const title = document.createElement('strong');
+      title.textContent = item.titulo || item.nome || 'Sem título';
+
+      const description = document.createElement('p');
+      description.textContent = item.explicacao || item.breveDescricao || item.deck || '';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'primary-button';
+      button.textContent = 'Visualizar';
+      button.addEventListener('click', function() { albumAbrirFigurinha(item); });
+
+      card.append(number, title, description, button);
+      grid.appendChild(card);
+    });
+  }
+
+  function albumAbrirFigurinha(item) {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const status = document.getElementById('albumModuleStatus');
+    status.textContent = 'Carregando a figurinha…';
+    google.script.run
+      .withSuccessHandler(function(result) {
+        albumImagemAtual = result;
+        document.getElementById('albumStickerTitle').textContent = result.titulo || result.nome || 'Figurinha';
+        document.getElementById('albumStickerDescription').textContent =
+          item.explicacao || item.breveDescricao || ('Deck: ' + (item.deck || ''));
+        const image = document.getElementById('albumStickerImage');
+        image.src = result.dataUrl;
+        const width = Number(result.larguraCm || 7.5);
+        image.style.width = width + 'cm';
+        image.style.height = (width * 1.4) + 'cm';
+        document.getElementById('albumStickerDetail').classList.remove('hidden');
+        status.textContent = 'Imagem original do M9 carregada.';
+      })
+      .withFailureHandler(function(error) {
+        status.textContent = mensagemErro(error);
+      })
+      .albumObterImagem(token, item.id);
+  }
+
+  function albumFecharFigurinha() {
+    const detail = document.getElementById('albumStickerDetail');
+    if (detail) detail.classList.add('hidden');
+    const image = document.getElementById('albumStickerImage');
+    if (image) image.removeAttribute('src');
+    albumImagemAtual = null;
+  }
+
+  function albumBaixarFigurinha() {
+    if (!albumImagemAtual || !albumImagemAtual.dataUrl) return;
+    const link = document.createElement('a');
+    link.href = albumImagemAtual.dataUrl;
+    link.download = (albumImagemAtual.nome || 'figurinha') + '.png';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function albumImprimirFigurinha() {
+    const image = document.getElementById('albumStickerImage');
+    if (!image || !image.src) return;
+    try {
+      if (image.decode) await image.decode();
+      window.print();
+    } catch (error) {
+      document.getElementById('albumModuleStatus').textContent =
+        'Não foi possível preparar a imagem para impressão: ' + mensagemErro(error);
+    }
+  }
+
+  async function albumImportarPacoteSelecionado() {
+    const input = document.getElementById('albumPackageFile');
+    const file = input && input.files && input.files[0];
+    const status = document.getElementById('albumModuleStatus');
+    if (!file) {
+      status.textContent = 'Selecione o ZIP individual exportado pelo M9.';
+      return;
+    }
+    if (!/\.zip$/i.test(file.name)) {
+      status.textContent = 'O arquivo selecionado não é um ZIP.';
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      status.textContent = 'O pacote ultrapassa o limite de 40 MB.';
+      return;
+    }
+
+    const button = document.querySelector('#albumAdminPublishPanel button');
+    button.disabled = true;
+    status.textContent = 'Lendo o pacote exportado pelo M9…';
+    try {
+      const payload = await albumLerPacoteM9(file);
+      status.textContent = 'Enviando os arquivos originais ao Google Drive…';
+      const token = localStorage.getItem(PORTAL_SESSION_KEY);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          status.textContent = result.mensagem || 'Figurinha publicada.';
+          input.value = '';
+          albumCarregarCatalogo();
+        })
+        .withFailureHandler(function(error) {
+          status.textContent = mensagemErro(error);
+        })
+        .albumAdminImportarFigurinha(token, payload);
+    } catch (error) {
+      status.textContent = 'Não foi possível importar o pacote: ' + mensagemErro(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function albumLerPacoteM9(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const entries = albumExtrairZipM9(bytes);
+    const decoder = new TextDecoder('utf-8');
+    const indexPath = Object.keys(entries).find(function(path) {
+      return /(^|\/)indice\.json$/i.test(path);
+    });
+    if (!indexPath) throw new Error('O ZIP não contém indice.json.');
+    const index = JSON.parse(decoder.decode(entries[indexPath]));
+    if (index.formato !== 'BMM-deck-backup' || !Array.isArray(index.figurinhas) ||
+        index.figurinhas.length !== 1) {
+      throw new Error('Use a opção do M9 que exporta uma única figurinha, não o backup completo do deck.');
+    }
+
+    const card = index.figurinhas[0];
+    const deckPrefix = indexPath.slice(0, -'indice.json'.length);
+    const cardPrefix = deckPrefix + String(card.pasta || '');
+    const projectPath = cardPrefix + 'projeto.json';
+    const pngPath = cardPrefix + 'figurinha.png';
+    const projectBytes = entries[projectPath];
+    const pngBytes = entries[pngPath];
+    if (!projectBytes || !pngBytes) throw new Error('O pacote não contém projeto.json e figurinha.png.');
+
+    const projectJson = decoder.decode(projectBytes);
+    const project = JSON.parse(projectJson);
+    if (project.format !== 'BMM-card-layout' || !project.backup ||
+        project.backup.formato !== 'BMM-card-backup') {
+      throw new Error('O projeto não está no formato de backup do M9.');
+    }
+
+    const resources = project.resources || {};
+    const illustrationBytes = resources.illustration
+      ? entries[cardPrefix + resources.illustration] : null;
+    const frameBytes = resources.frame
+      ? entries[cardPrefix + resources.frame] : null;
+
+    return {
+      deck: index.deck && index.deck.nome ? index.deck.nome : '',
+      projectJson: projectJson,
+      pngDataUrl: albumBytesParaDataUrl(pngBytes, 'image/png'),
+      illustrationDataUrl: illustrationBytes
+        ? albumBytesParaDataUrl(illustrationBytes, albumMimePorNome(resources.illustration)) : '',
+      frameDataUrl: frameBytes
+        ? albumBytesParaDataUrl(frameBytes, albumMimePorNome(resources.frame)) : ''
+    };
+  }
+
+  function albumExtrairZipM9(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const decoder = new TextDecoder('utf-8');
+    const entries = {};
+    let offset = 0;
+    while (offset + 4 <= bytes.length) {
+      const signature = view.getUint32(offset, true);
+      if (signature === 0x02014b50 || signature === 0x06054b50) break;
+      if (signature !== 0x04034b50) throw new Error('Estrutura ZIP inválida.');
+      const flags = view.getUint16(offset + 6, true);
+      const method = view.getUint16(offset + 8, true);
+      const size = view.getUint32(offset + 18, true);
+      const nameLength = view.getUint16(offset + 26, true);
+      const extraLength = view.getUint16(offset + 28, true);
+      if ((flags & 0x0008) !== 0) throw new Error('O ZIP usa um formato de cabeçalho não suportado.');
+      if (method !== 0) throw new Error('O pacote precisa ser exportado pelo M9 atualizado, sem compressão.');
+      const nameStart = offset + 30;
+      const dataStart = nameStart + nameLength + extraLength;
+      const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
+      const dataEnd = dataStart + size;
+      if (dataEnd > bytes.length) throw new Error('Um arquivo do ZIP está incompleto.');
+      entries[name] = bytes.slice(dataStart, dataEnd);
+      offset = dataEnd;
+    }
+    if (!Object.keys(entries).length) throw new Error('O ZIP está vazio.');
+    return entries;
+  }
+
+  function albumBytesParaDataUrl(bytes, mime) {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
+    }
+    return 'data:' + mime + ';base64,' + btoa(binary);
+  }
+
+  function albumMimePorNome(path) {
+    const extension = String(path || '').split('.').pop().toLowerCase();
+    return ({
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+      webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+      svg: 'image/svg+xml'
+    })[extension] || 'application/octet-stream';
   }
 
   function carregarAcessosAlbumAdmin() {

@@ -21,7 +21,7 @@
   button, input, select { font: inherit; }
   button { cursor: pointer; }
   .page-shell {
-    min-height: 100vh;
+    min-height: 100svh;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(390px, 0.85fr);
   }
@@ -29,7 +29,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: clamp(36px, 7vw, 100px);
+    padding: clamp(20px, 4vh, 44px) clamp(24px, 4vw, 64px);
     color: #f8f6ee;
     background:
       radial-gradient(ellipse at 20% 15%, rgba(184,154,91,.17), transparent 42%),
@@ -37,7 +37,7 @@
   }
   .brand-logo { display: block; object-fit: contain; }
   .brand-logo-svg { display: block; width: 100%; height: 100%; color: inherit; }
-  .brand-logo-large { width: 112px; height: 112px; margin: 0 0 28px; object-position: left center; }
+  .brand-logo-large { width: 88px; height: 88px; margin: 0 0 18px; object-position: left center; }
   .brand-logo-small { width: 38px; height: 38px; }
   .brand-logo-header { width: 42px; height: 42px; }
   .monogram {
@@ -79,21 +79,21 @@
   }
   .welcome-copy {
     max-width: 440px;
-    margin: 24px 0 30px;
+    margin: 16px 0 20px;
     color: #d7ddd2;
-    font-size: 16px;
-    line-height: 1.7;
+    font-size: 15px;
+    line-height: 1.55;
   }
   .feature-list {
     display: grid;
-    gap: 13px;
+    gap: 9px;
     color: #e8e9df;
     font-size: 14px;
   }
   .feature-mark { color: #d9c28b; margin-right: 10px; }
   .access-note {
-    margin: 52px 0 0;
-    padding-top: 20px;
+    margin: 28px 0 0;
+    padding-top: 14px;
     border-top: 1px solid rgba(255,255,255,.16);
     color: #c7cec1;
     font-size: 12px;
@@ -103,7 +103,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(28px, 5vw, 72px);
+    padding: clamp(20px, 4vh, 44px) clamp(22px, 4vw, 56px);
     background: var(--white);
   }
   .access-inner { width: 100%; max-width: 430px; }
@@ -155,7 +155,7 @@
     letter-spacing: -.025em;
   }
   .form-intro {
-    margin: 12px 0 28px;
+    margin: 8px 0 18px;
     color: var(--muted);
     font-size: 14px;
     line-height: 1.6;
@@ -186,8 +186,8 @@
   input::placeholder { color: #a0a398; }
   .primary-button {
     width: 100%;
-    min-height: 49px;
-    margin-top: 14px;
+    min-height: 46px;
+    margin-top: 8px;
     border: 0;
     border-radius: 7px;
     background: var(--olive);
@@ -199,7 +199,7 @@
   .primary-button:hover { background: var(--olive-dark); }
   .primary-button:active { transform: translateY(1px); }
   .privacy-note {
-    margin: 22px 0 0;
+    margin: 14px 0 0;
     color: #85897e;
     font-size: 11px;
     line-height: 1.6;
@@ -222,7 +222,7 @@
     line-height: 1.5;
   }
   .footer-note {
-    margin: 42px 0 0;
+    margin: 22px 0 0;
     text-align: center;
     color: #a1a398;
     font-size: 11px;
@@ -231,12 +231,12 @@
   @media (max-width: 850px) {
     .page-shell { grid-template-columns: 1fr; }
     .welcome-panel { display: none; }
-    .access-panel { min-height: 100vh; padding: 28px 22px; }
+    .access-panel { min-height: 100svh; padding: 22px 20px; }
     .brand-mobile {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 32px;
+      margin-bottom: 20px;
       color: #59624f;
       font-size: 12px;
       font-weight: 700;
@@ -252,7 +252,7 @@
       border-color: #c4b17d;
       color: #8a7444;
     }
-    .tabs { margin-bottom: 32px; }
+    .tabs { margin-bottom: 22px; }
   }
   @media (max-width: 420px) {
     .tabs { grid-template-columns: 1fr; }

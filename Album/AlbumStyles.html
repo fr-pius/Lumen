@@ -83,4 +83,125 @@
     .album-module-preview { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .album-admin-row { align-items:flex-start; }
   }
+
+  .album-admin-publish {
+    margin: 26px 0 32px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+  }
+  .album-admin-publish h3,
+  .album-catalog-heading h3,
+  .album-sticker-detail h3 {
+    margin: 0 0 7px;
+    color: var(--olive-dark);
+    font: 500 22px Georgia, "Times New Roman", serif;
+  }
+  .album-admin-publish p,
+  .album-admin-publish small,
+  .album-catalog-heading p {
+    display: block;
+    margin: 6px 0 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .album-admin-publish input[type="file"] {
+    display: block;
+    width: 100%;
+    margin: 8px 0 12px;
+    color: var(--ink);
+    font: inherit;
+  }
+  .album-catalog-section { margin-top: 30px; }
+  .album-catalog-heading,
+  .album-sticker-detail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .album-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
+  }
+  .album-catalog-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+  }
+  .album-catalog-number { color: var(--muted); font-size: 11px; }
+  .album-catalog-card strong { color: var(--ink); font-size: 14px; }
+  .album-catalog-card p { flex: 1; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .album-catalog-card button { width: 100%; margin-top: 5px; }
+  .album-empty { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  .album-sticker-detail {
+    margin-top: 30px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+  }
+  .album-print-area {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 18px;
+    background: #f1eee6;
+    border-radius: 8px;
+    overflow: auto;
+  }
+  .album-print-area img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 8px 24px rgba(30, 25, 15, .18);
+  }
+  .album-sticker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .album-module-note { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  @media (max-width: 560px) {
+    .album-catalog-heading,
+    .album-sticker-detail-heading { align-items: flex-start; }
+    .album-sticker-detail { padding: 12px; }
+    .album-print-area { padding: 8px; }
+    .album-sticker-actions { flex-direction: column; }
+    .album-sticker-actions button { width: 100%; }
+  }
+  @media print {
+    @page { margin: 0; }
+    body * { visibility: hidden !important; }
+    #albumPrintArea, #albumPrintArea * { visibility: visible !important; }
+    #albumPrintArea {
+      position: fixed !important;
+      left: 0 !important;
+      top: 0 !important;
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: transparent !important;
+      border: 0 !important;
+    }
+    #albumStickerImage {
+      display: block !important;
+      max-width: none !important;
+      height: auto !important;
+      box-shadow: none !important;
+      object-fit: contain !important;
+    }
+  }
+
 </style>

@@ -59,7 +59,7 @@ Implementado no código:
 4. Armazenamento versionado no Drive e registro no catálogo da planilha.
 5. Catálogo visual, abertura da imagem original, download do PNG e impressão/salvamento em PDF.
 
-Ainda precisa de teste no ambiente real do Apps Script: sincronizar os arquivos, autorizar o acesso ao Drive, publicar uma nova versão do Portal, exportar uma figurinha de teste no M9 e importá-la pelo Portal. A implementação foi verificada sintaticamente, mas não foi executada em uma implantação real.
+Ainda precisa de teste no ambiente real do Apps Script: sincronizar os arquivos, executar `albumPrepararArmazenamento_()` no editor para criar a aba e a pasta do Drive e autorizar o serviço, publicar uma nova versão do Portal, exportar uma figurinha de teste no M9 e importá-la pelo Portal. A implementação foi verificada sintaticamente, mas não foi executada em uma implantação real.
 
 ## Próximas etapas
 

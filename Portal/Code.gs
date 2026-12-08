@@ -31,7 +31,8 @@ function doGet(e) {
   template.conviteInicial = e && e.parameter ? String(e.parameter.convite || '') : '';
   return template.evaluate()
     .setTitle(PORTAL_CONFIG.APP_NAME)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function include(filename) {

@@ -518,6 +518,103 @@ function normalizarIdDispositivoPortal_(value) {
 }
 
 
+
+/* Horários das Missas: programação semanal editável na base central do Portal. */
+const HORARIOS_HEADERS = ['ID','Data','Horário','Sacerdote','Tipo','Tema','Observação','Atualizado por','Atualizado em'];
+
+function horariosObterAba_() {
+  const ss = obterPlanilhaPortal_();
+  let sheet = ss.getSheetByName('Horários');
+  if (!sheet) {
+    sheet = ss.insertSheet('Horários');
+    sheet.getRange(1, 1, 1, HORARIOS_HEADERS.length).setValues([HORARIOS_HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HORARIOS_HEADERS.length).setFontWeight('bold').setBackground('#e9e2c9');
+  }
+  return sheet;
+}
+
+function horariosValidarData_(value) {
+  const date = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Informe uma data válida.');
+  const p = date.split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  if (d.getUTCFullYear() !== p[0] || d.getUTCMonth() !== p[1] - 1 || d.getUTCDate() !== p[2]) throw new Error('A data informada não existe.');
+  return date;
+}
+
+function portalListarHorarios(token, inicio, fim) {
+  if (!validarSessaoPortal_(token)) throw new Error('Sua sessão expirou. Entre novamente.');
+  const start = horariosValidarData_(inicio), end = horariosValidarData_(fim);
+  if (end < start) throw new Error('O intervalo de consulta é inválido.');
+  const sheet = horariosObterAba_(), last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, HORARIOS_HEADERS.length).getValues()
+    .filter(r => {
+      const date = r[1] instanceof Date ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[1] || '').trim();
+      return date >= start && date <= end;
+    })
+    .map(r => ({
+      id:String(r[0] || ''),
+      data:r[1] instanceof Date ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[1] || ''),
+      horario:String(r[2] || ''), sacerdote:String(r[3] || ''),
+      tipo:String(r[4] || 'PRIVADA'), tema:String(r[5] || ''),
+      observacao:String(r[6] || '')
+    }))
+    .sort((a,b) => a.data.localeCompare(b.data) || a.horario.localeCompare(b.horario) || a.sacerdote.localeCompare(b.sacerdote,'pt-BR'));
+}
+
+function portalAdminSalvarHorario(token, dados) {
+  const admin = validarAdministradorPortal_(token);
+  if (!dados || typeof dados !== 'object') throw new Error('Dados da celebração não recebidos.');
+  const date = horariosValidarData_(dados.data);
+  const time = String(dados.horario || '').trim();
+  const priest = String(dados.sacerdote || '').trim().replace(/\s+/g, ' ');
+  const type = String(dados.tipo || '').trim().toUpperCase();
+  const theme = String(dados.tema || '').trim().slice(0, 240);
+  const note = String(dados.observacao || '').trim().slice(0, 500);
+  const id = String(dados.id || '').trim();
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('Informe o horário no formato HH:MM.');
+  if (!priest || priest.length > 120) throw new Error('Informe o nome do sacerdote.');
+  if (type !== 'CONVENTUAL' && type !== 'PRIVADA') throw new Error('Selecione o tipo de Missa.');
+  if (id && !/^[a-zA-Z0-9-]{10,80}$/.test(id)) throw new Error('Identificador inválido.');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sheet = horariosObterAba_(), last = sheet.getLastRow();
+    let row = 0;
+    if (id && last >= 2) {
+      const ids = sheet.getRange(2,1,last-1,1).getValues();
+      for (let i=ids.length-1;i>=0;i--) if (String(ids[i][0]) === id) { row=i+2; break; }
+      if (!row) throw new Error('Esta celebração não foi encontrada. Atualize a programação.');
+    }
+    const eventId = id || Utilities.getUuid();
+    const values = [[eventId,date,time,priest,type,type === 'CONVENTUAL' ? theme : '',note,admin.email,new Date()]];
+    if (row) sheet.getRange(row,1,1,HORARIOS_HEADERS.length).setValues(values);
+    else sheet.appendRow(values[0]);
+    registrarHistoricoPortal_(obterPlanilhaPortal_(),admin.email,row ? 'HORÁRIO ALTERADO' : 'HORÁRIO CADASTRADO',date+' '+time,(type === 'CONVENTUAL' ? 'Missa conventual — '+theme : 'Missa privada')+'; sacerdote: '+priest);
+    return {ok:true,id:eventId,mensagem:row ? 'Horário atualizado.' : 'Horário cadastrado.'};
+  } finally { lock.releaseLock(); }
+}
+
+function portalAdminExcluirHorario(token, idInformado) {
+  const admin = validarAdministradorPortal_(token);
+  const id = String(idInformado || '').trim();
+  if (!/^[a-zA-Z0-9-]{10,80}$/.test(id)) throw new Error('Identificador inválido.');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sheet = horariosObterAba_(), last = sheet.getLastRow();
+    if (last < 2) throw new Error('Celebração não encontrada.');
+    const rows = sheet.getRange(2,1,last-1,HORARIOS_HEADERS.length).getValues();
+    for (let i=rows.length-1;i>=0;i--) if (String(rows[i][0]) === id) {
+      const label = String(rows[i][1])+' '+String(rows[i][2]);
+      sheet.deleteRow(i+2);
+      registrarHistoricoPortal_(obterPlanilhaPortal_(),admin.email,'HORÁRIO EXCLUÍDO',label,'Registro '+id);
+      return {ok:true,mensagem:'Celebração removida.'};
+    }
+    throw new Error('Celebração não encontrada. Atualize a programação.');
+  } finally { lock.releaseLock(); }
+}
+
 function portalObterInicio(token) {
   const user = validarSessaoPortal_(token);
   if (!user) return { autenticado: false };

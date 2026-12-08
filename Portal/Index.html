@@ -103,6 +103,7 @@
       <aside id="portalSidebar" class="portal-sidebar" aria-label="Navegação principal">
         <div class="sidebar-heading">NAVEGAÇÃO</div>
         <button class="sidebar-link active" type="button" data-module="inicio" onclick="abrirModulo('inicio')"><span class="sidebar-icon">⌂</span><span>Visão geral</span></button>
+        <button class="sidebar-link" type="button" data-module="horarios" onclick="abrirModulo('horarios')"><span class="sidebar-icon">◷</span><span>Horários</span></button>
         <button id="sidebarAlbumLink" class="sidebar-link" type="button" data-module="album" onclick="abrirModulo('album')"><span class="sidebar-icon">▧</span><span>Álbum</span></button>
         <button id="sidebarAdminLink" class="sidebar-link hidden" type="button" data-module="admin" onclick="abrirModulo('admin')"><span class="sidebar-icon">⚙</span><span>Administração</span></button>
         <div class="sidebar-footer">Mosteiro da Santa Cruz</div>
@@ -117,6 +118,19 @@
       <p class="eyebrow dark">Área reservada</p>
       <h2 id="appGreeting">Bem-vindo</h2>
       <p id="appMessage" class="form-intro">Sua sessão está ativa.</p>
+      <section class="mass-summary-card" aria-labelledby="massSummaryTitle">
+        <div class="mass-summary-heading">
+          <div><p class="eyebrow dark">Celebrações</p><h3 id="massSummaryTitle">Horários das Missas</h3></div>
+          <div class="day-switch" role="group" aria-label="Escolher dia">
+            <button type="button" data-day-offset="-1" onclick="selecionarDiaResumo(-1)">Ontem</button>
+            <button type="button" data-day-offset="0" class="active" onclick="selecionarDiaResumo(0)">Hoje</button>
+            <button type="button" data-day-offset="1" onclick="selecionarDiaResumo(1)">Amanhã</button>
+          </div>
+        </div>
+        <p id="massSummaryDate" class="mass-summary-date"></p>
+        <div id="massSummaryContent" class="mass-summary-content"><p class="schedule-muted">Carregando programação…</p></div>
+        <button class="text-link-button" type="button" onclick="abrirModulo('horarios')">Consultar semana completa <span aria-hidden="true">→</span></button>
+      </section>
       <div class="coming-soon">
         <span class="feature-mark">✦</span>
         <div><strong>Serviços da comunidade</strong><p>As áreas de confissões, notícias, eventos e catequese serão acrescentadas nas próximas etapas.</p></div>
@@ -151,12 +165,47 @@
       </form>
       <div id="adminNotice" class="message hidden" role="status" aria-live="polite"></div>
       <div id="adminInviteList" class="invite-list"></div>
+      <section class="schedule-admin-section">
+        <h2>Programação das Missas</h2>
+        <p class="form-intro">Cadastre e altere celebrações da semana. As mudanças ficam disponíveis imediatamente para os fiéis.</p>
+        <div class="schedule-admin-toolbar">
+          <button class="logout-button" type="button" onclick="moverSemanaAdmin(-1)">← Semana anterior</button>
+          <strong id="adminScheduleWeekLabel">Semana</strong>
+          <button class="logout-button" type="button" onclick="moverSemanaAdmin(1)">Próxima semana →</button>
+        </div>
+        <form id="scheduleEventForm" class="schedule-event-form" onsubmit="salvarHorarioAdmin(event)">
+          <input id="scheduleEventId" type="hidden">
+          <label for="scheduleEventDate">Data</label><input id="scheduleEventDate" type="date" required>
+          <label for="scheduleEventTime">Horário</label><input id="scheduleEventTime" type="time" required>
+          <label for="scheduleEventPriest">Sacerdote</label><input id="scheduleEventPriest" type="text" maxlength="120" placeholder="Nome do sacerdote" required>
+          <label for="scheduleEventType">Tipo de Missa</label>
+          <select id="scheduleEventType" onchange="alternarTemaHorario()"><option value="CONVENTUAL">Missa conventual</option><option value="PRIVADA">Missa privada</option></select>
+          <div id="scheduleThemeField"><label for="scheduleEventTheme">Tema / celebração</label><input id="scheduleEventTheme" type="text" maxlength="240" placeholder="Ex.: Memória de São…"></div>
+          <label for="scheduleEventNote">Observação <span class="optional">(opcional)</span></label><input id="scheduleEventNote" type="text" maxlength="500" placeholder="Informação complementar">
+          <div class="schedule-form-actions"><button id="scheduleSaveButton" class="primary-button" type="submit">Salvar horário</button><button class="logout-button" type="button" onclick="limparFormularioHorario()">Limpar formulário</button></div>
+        </form>
+        <div id="adminScheduleList" class="schedule-week-list"><p class="schedule-muted">Carregando semana…</p></div>
+      </section>
       <div class="album-admin-list">
         <h3>Permissões do Álbum</h3>
         <p class="form-intro">Autorize ou revogue o acesso individual dos participantes ativos. O administrador principal mantém acesso administrativo.</p>
         <div id="albumAdminList"></div>
       </div>
     </section>
+    </section>
+    <section id="horariosModuleView" class="hidden">
+      <section class="app-content schedule-page">
+        <p class="eyebrow dark">Mosteiro da Santa Cruz</p>
+        <h2>Horários das Missas</h2>
+        <p class="form-intro">Consulte a programação semanal das celebrações.</p>
+        <div class="schedule-week-toolbar">
+          <button class="logout-button" type="button" onclick="moverSemanaConsulta(-1)">← Semana anterior</button>
+          <strong id="scheduleWeekLabel">Semana</strong>
+          <button class="logout-button" type="button" onclick="moverSemanaConsulta(1)">Próxima semana →</button>
+        </div>
+        <div id="scheduleWeekContent" class="schedule-week-list"><p class="schedule-muted">Carregando programação…</p></div>
+        <p class="schedule-legend"><span class="conventual-mark">C</span> Missa conventual</p>
+      </section>
     </section>
     <?!= include('AlbumView'); ?>
       </div>

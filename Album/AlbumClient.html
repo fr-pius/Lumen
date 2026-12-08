@@ -337,7 +337,7 @@
             button.className = 'logout-button';
             button.textContent = item.autorizado ? 'Revogar acesso' : 'Autorizar';
             button.addEventListener('click', function() {
-              alterarAcessoAlbum(item.email, !item.autorizado);
+              alterarAcessoAlbum(item.email, !item.autorizado, button);
             });
             row.appendChild(button);
           }
@@ -350,14 +350,17 @@
       .albumAdminListarAcessos(token);
   }
 
-  function alterarAcessoAlbum(email, permitido) {
+  function alterarAcessoAlbum(email, permitido, button) {
+    const restaurar = marcarBotaoOcupado(button, permitido ? 'Autorizando…' : 'Revogando…');
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
       .withSuccessHandler(function(result) {
+        restaurar();
         mostrarAdminMensagem(result.mensagem || 'Permissão atualizada.');
         carregarAcessosAlbumAdmin();
       })
       .withFailureHandler(function(error) {
+        restaurar();
         mostrarAdminMensagem(mensagemErro(error));
       })
       .albumAdminDefinirAcesso(token, email, permitido);

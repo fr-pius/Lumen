@@ -44,7 +44,7 @@
           <div id="loginCodeBox" class="code-box hidden">
             <label for="loginCode">Código recebido por e-mail</label>
             <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
-            <button class="primary-button" type="button" onclick="confirmarLogin()">Confirmar e entrar</button>
+            <button id="confirmLoginButton" class="primary-button" type="button" onclick="confirmarLogin()">Confirmar e entrar</button>
           </div>
           <p class="privacy-note">O cadastro é feito somente por convite enviado pela administração.</p>
         </div>
@@ -64,7 +64,7 @@
           <div id="inviteCodeBox" class="code-box hidden">
             <label for="inviteCode">Código recebido por e-mail</label>
             <input id="inviteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
-            <button class="primary-button" type="button" onclick="confirmarCadastro()">Confirmar e criar acesso</button>
+            <button id="confirmSignupButton" class="primary-button" type="button" onclick="confirmarCadastro()">Confirmar e criar acesso</button>
           </div>
           <p class="privacy-note">Ao confirmar o e-mail, seu cadastro será ativado e você entrará diretamente no Portal Lumen.</p>
         </div>

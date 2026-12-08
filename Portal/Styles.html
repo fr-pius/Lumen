@@ -214,6 +214,8 @@
   }
   .primary-button:hover { background: var(--olive-dark); }
   .primary-button:active { transform: translateY(1px); }
+  button:disabled { cursor: wait; opacity: .72; }
+  button[aria-busy="true"] { cursor: wait; }
   .privacy-note {
     margin: 14px 0 0;
     color: #85897e;

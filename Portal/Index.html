@@ -99,6 +99,19 @@
         </div>
       </div>
     </header>
+    <div class="app-workspace">
+      <aside id="portalSidebar" class="portal-sidebar" aria-label="Navegação principal">
+        <div class="sidebar-heading">NAVEGAÇÃO</div>
+        <button class="sidebar-link active" type="button" data-module="inicio" onclick="abrirModulo('inicio')"><span class="sidebar-icon">⌂</span><span>Visão geral</span></button>
+        <button id="sidebarAlbumLink" class="sidebar-link" type="button" data-module="album" onclick="abrirModulo('album')"><span class="sidebar-icon">▧</span><span>Álbum</span></button>
+        <button id="sidebarAdminLink" class="sidebar-link hidden" type="button" data-module="admin" onclick="abrirModulo('admin')"><span class="sidebar-icon">⚙</span><span>Administração</span></button>
+        <div class="sidebar-footer">Mosteiro da Santa Cruz</div>
+      </aside>
+      <main id="portalMainContent" class="portal-main">
+        <div class="portal-main-toolbar">
+          <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Ocultar menu" aria-expanded="true" onclick="alternarBarraLateral()">☰</button>
+          <span id="currentModuleTitle">Visão geral</span>
+        </div>
     <div id="portalHomeContent">
     <section class="app-content">
       <p class="eyebrow dark">Área reservada</p>
@@ -119,6 +132,8 @@
         Seu acesso ao Álbum ainda não foi autorizado pela administração.
       </div>
     </section>
+    </div>
+    <section id="adminModuleView" class="hidden">
     <section id="adminPanel" class="app-content hidden">
       <p class="eyebrow dark">Administração</p>
       <h2>Usuários cadastrados</h2>
@@ -142,8 +157,10 @@
         <div id="albumAdminList"></div>
       </div>
     </section>
-    </div>
+    </section>
     <?!= include('AlbumView'); ?>
+      </main>
+    </div>
   </main>
 
   <script>

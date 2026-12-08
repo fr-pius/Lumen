@@ -53,6 +53,31 @@
       .portalValidarConvite(conviteAtual);
   }
 
+  // Dá retorno imediato ao clique e bloqueia envios repetidos até a resposta do servidor.
+  function marcarBotaoOcupado(button, texto) {
+    if (!button || button.dataset.busy === 'true') return function() {};
+    const textoOriginal = button.textContent;
+    button.dataset.busy = 'true';
+    button.dataset.originalText = textoOriginal;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = texto || 'Aguarde…';
+    return function() {
+      if (!button) return;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      button.dataset.busy = 'false';
+      button.textContent = button.dataset.originalText || textoOriginal;
+      delete button.dataset.originalText;
+    };
+  }
+
+  function botaoDoFormulario(event) {
+    return event && event.submitter
+      ? event.submitter
+      : (event && event.currentTarget ? event.currentTarget.querySelector('button[type="submit"]') : null);
+  }
+
   function mostrarMensagem(texto) {
     const el = document.getElementById('message');
     el.textContent = texto;
@@ -86,6 +111,8 @@
   function enviarCadastro(event) {
     event.preventDefault();
     limparMensagem();
+    const button = botaoDoFormulario(event);
+    const restaurar = marcarBotaoOcupado(button, 'Enviando código…');
     const dados = {
       nome: document.getElementById('inviteName').value,
       email: document.getElementById('inviteEmail').value,
@@ -94,18 +121,22 @@
     emailCadastroAtual = dados.email.trim().toLowerCase();
     google.script.run
       .withSuccessHandler(function(result) {
+        restaurar();
         document.getElementById('inviteCodeBox').classList.remove('hidden');
         mostrarMensagem(result.mensagem || 'Confira seu e-mail e informe o código recebido.');
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalSolicitarCadastro(dados, conviteAtual);
   }
 
   function confirmarCadastro() {
+    const button = document.querySelector('#inviteCodeBox button.primary-button');
+    const restaurar = marcarBotaoOcupado(button, 'Confirmando cadastro…');
     const code = document.getElementById('inviteCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.token || !result.deviceCredential) {
+          restaurar();
           mostrarMensagem('O cadastro foi confirmado, mas não foi possível iniciar sua sessão. Entre com seu e-mail na tela inicial.');
           return;
         }
@@ -113,7 +144,7 @@
         conviteAtual = '';
         iniciarSessaoPortal(result);
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarCadastro(emailCadastroAtual, code, obterIdDispositivo());
   }
 
@@ -137,15 +168,23 @@
     localStorage.setItem('portalLumen.deviceCredentials', JSON.stringify(credentials));
   }
 
-  function iniciarSessaoPortal(result) {
-    if (!result || !result.token) { mostrarMensagem('Não foi possível iniciar a sessão.'); return; }
+  function iniciarSessaoPortal(result, restaurarBotao) {
+    if (!result || !result.token) {
+      if (restaurarBotao) restaurarBotao();
+      mostrarMensagem('Não foi possível iniciar a sessão.');
+      return;
+    }
     localStorage.setItem(PORTAL_SESSION_KEY, result.token);
     google.script.run
       .withSuccessHandler(function(home) {
+        if (restaurarBotao) restaurarBotao();
         if (home && home.autenticado) abrirArea(home);
         else { localStorage.removeItem(PORTAL_SESSION_KEY); mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.'); }
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) {
+        if (restaurarBotao) restaurarBotao();
+        mostrarMensagem(mensagemErro(error));
+      })
       .portalObterInicio(result.token);
   }
 
@@ -153,46 +192,57 @@
     event.preventDefault();
     emailLoginAtual = document.getElementById('loginEmail').value.trim().toLowerCase();
     limparMensagem();
+    const button = botaoDoFormulario(event);
+    const restaurar = marcarBotaoOcupado(button, 'Verificando acesso…');
     const credentials = obterCredenciaisDispositivos();
     const credential = credentials[emailLoginAtual];
     if (credential) {
       google.script.run
         .withSuccessHandler(function(result) {
           if (result && result.autenticado && result.token) {
-            iniciarSessaoPortal(result);
+            button.textContent = 'Abrindo portal…';
+            iniciarSessaoPortal(result, restaurar);
             return;
           }
+          restaurar();
           solicitarCodigoEmail();
         })
-        .withFailureHandler(function() { solicitarCodigoEmail(); })
+        .withFailureHandler(function() { restaurar(); solicitarCodigoEmail(); })
         .portalEntrarDispositivo(emailLoginAtual, obterIdDispositivo(), credential);
       return;
     }
+    restaurar();
     solicitarCodigoEmail();
   }
 
-  function solicitarCodigoEmail() {
+  function solicitarCodigoEmail(buttonOrigem) {
+    const button = buttonOrigem || document.querySelector('#loginForm button[type="submit"]');
+    const restaurar = marcarBotaoOcupado(button, 'Enviando código…');
     google.script.run
       .withSuccessHandler(function(result) {
+        restaurar();
         document.getElementById('loginCodeBox').classList.remove('hidden');
         mostrarMensagem(result.mensagem || 'Se o cadastro estiver ativo, receberá um código por e-mail.');
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalSolicitarLogin(emailLoginAtual);
   }
 
   function confirmarLogin() {
+    const button = document.querySelector('#loginCodeBox button.primary-button');
+    const restaurar = marcarBotaoOcupado(button, 'Autorizando dispositivo…');
     const code = document.getElementById('loginCode').value;
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.token || !result.deviceCredential) {
+          restaurar();
           mostrarMensagem('Não foi possível autorizar este dispositivo. Tente novamente.');
           return;
         }
         guardarCredencialDispositivo(emailLoginAtual, result.deviceCredential);
-        iniciarSessaoPortal(result);
+        iniciarSessaoPortal(result, restaurar);
       })
-      .withFailureHandler(function(error) { mostrarMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarLogin(emailLoginAtual, code, obterIdDispositivo());
   }
 
@@ -373,16 +423,19 @@
 
   function criarConviteAdmin(event) {
     event.preventDefault();
+    const button = botaoDoFormulario(event);
+    const restaurar = marcarBotaoOcupado(button, 'Gerando convite…');
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const email = document.getElementById('adminInviteEmail').value.trim().toLowerCase();
     const hours = document.getElementById('adminInviteHours').value;
     google.script.run
       .withSuccessHandler(function(result) {
+        restaurar();
         mostrarAdminMensagem(result.mensagem || 'Convite enviado.');
         document.getElementById('inviteAdminForm').reset();
         carregarConvitesAdmin();
       })
-      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminCriarConvite(token, email, hours);
   }
 

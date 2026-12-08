@@ -142,7 +142,7 @@
         }
         guardarCredencialDispositivo(emailCadastroAtual, result.deviceCredential);
         conviteAtual = '';
-        iniciarSessaoPortal(result);
+        iniciarSessaoPortal(result, restaurar);
       })
       .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarCadastro(emailCadastroAtual, code, obterIdDispositivo());

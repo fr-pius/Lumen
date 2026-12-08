@@ -205,6 +205,7 @@
     atualizarMenuConta(result.usuario || {});
     portalSessaoEhAdmin = result.administrador === true;
     document.getElementById('sidebarAdminLink').classList.toggle('hidden', !portalSessaoEhAdmin);
+    document.getElementById('sidebarAlbumLink').classList.add('hidden');
     carregarAcessoAlbum();
     abrirModulo('inicio');
 

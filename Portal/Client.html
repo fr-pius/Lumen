@@ -15,14 +15,24 @@
   function iniciarPortal() {
     const params = new URLSearchParams(window.location.search);
     conviteAtual = params.get('convite') || window.PORTAL_CONVITE_INICIAL || '';
-    if (!conviteAtual) { verificarSessaoSalva(); return; }
+    verificarSessaoSalva(function(autenticado) {
+      if (autenticado) { removerConviteDaUrl(); return; }
+      if (conviteAtual) validarEExibirConvite();
+    });
+  }
 
-    // Exibe imediatamente a área de convite. Assim, uma falha de rede/servidor
-    // nunca deixa o visitante olhando apenas para a tela normal de login.
+  function removerConviteDaUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('convite')) return;
+    url.searchParams.delete('convite');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    conviteAtual = '';
+  }
+
+  function validarEExibirConvite() {
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('inviteView').classList.remove('hidden');
     document.getElementById('inviteIntro').textContent = 'Estamos verificando seu convite. Aguarde um instante.';
-
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.valido) {
@@ -33,8 +43,7 @@
             REVOGADO: 'Este convite foi revogado pela administração.',
             EXPIRADO: 'O prazo deste convite terminou. Solicite um novo à administração.'
           };
-          document.getElementById('inviteIntro').textContent =
-            mensagens[result && result.motivo] || 'Não foi possível validar este convite. Solicite à administração que verifique o cadastro do convite.';
+          document.getElementById('inviteIntro').textContent = mensagens[result && result.motivo] || 'Não foi possível validar este convite. Solicite à administração que verifique o cadastro do convite.';
           mostrarMensagem('O convite não pôde ser validado. Nenhum cadastro foi iniciado.');
           return;
         }
@@ -46,8 +55,7 @@
       })
       .withFailureHandler(function(error) {
         const detalhe = error && error.message ? error.message : String(error || 'Erro não informado.');
-        document.getElementById('inviteIntro').textContent =
-          'O navegador recebeu o link, mas o servidor não conseguiu concluir a verificação. Detalhe: ' + detalhe.replace(/^Exception:\s*/, '');
+        document.getElementById('inviteIntro').textContent = 'O navegador recebeu o link, mas o servidor não conseguiu concluir a verificação. Detalhe: ' + detalhe.replace(/^Exception:\s*/, '');
         mostrarMensagem('Falha ao consultar o convite. Tente novamente ou informe esta mensagem à administração.');
       })
       .portalValidarConvite(conviteAtual);
@@ -96,16 +104,34 @@
     el.textContent = '';
   }
 
-  function verificarSessaoSalva() {
+  function verificarSessaoSalva(concluir) {
+    const done = typeof concluir === 'function' ? concluir : function() {};
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
-    if (!token) return;
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.autenticado) abrirArea(result);
-        else localStorage.removeItem(PORTAL_SESSION_KEY);
-      })
-      .withFailureHandler(function() {})
-      .portalObterInicio(token);
+    if (token) {
+      google.script.run.withSuccessHandler(function(result) {
+        if (result && result.autenticado) { abrirArea(result); done(true); return; }
+        localStorage.removeItem(PORTAL_SESSION_KEY);
+        restaurarDispositivoSalvo(done);
+      }).withFailureHandler(function() { done(false); }).portalObterInicio(token);
+      return;
+    }
+    restaurarDispositivoSalvo(done);
+  }
+
+  function restaurarDispositivoSalvo(concluir) {
+    const done = typeof concluir === 'function' ? concluir : function() {};
+    const email = String(localStorage.getItem('portalLumen.lastEmail') || '').trim().toLowerCase();
+    const credential = obterCredenciaisDispositivos()[email];
+    if (!email || !credential) { done(false); return; }
+    google.script.run.withSuccessHandler(function(result) {
+      if (!result || !result.autenticado || !result.token) { done(false); return; }
+      localStorage.setItem(PORTAL_SESSION_KEY, result.token);
+      google.script.run.withSuccessHandler(function(home) {
+        if (home && home.autenticado) { abrirArea(home); done(true); }
+        else { localStorage.removeItem(PORTAL_SESSION_KEY); done(false); }
+      }).withFailureHandler(function() { done(false); }).portalObterInicio(result.token);
+    }).withFailureHandler(function() { done(false); })
+      .portalEntrarDispositivo(email, obterIdDispositivo(), credential);
   }
 
   function enviarCadastro(event) {
@@ -163,9 +189,12 @@
   }
 
   function guardarCredencialDispositivo(email, credential) {
+    const address = String(email || '').trim().toLowerCase();
+    if (!address || !credential) return;
     const credentials = obterCredenciaisDispositivos();
-    credentials[email] = credential;
+    credentials[address] = credential;
     localStorage.setItem('portalLumen.deviceCredentials', JSON.stringify(credentials));
+    localStorage.setItem('portalLumen.lastEmail', address);
   }
 
   function iniciarSessaoPortal(result, restaurarBotao) {

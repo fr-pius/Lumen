@@ -40,7 +40,12 @@
           return;
         }
         document.getElementById('portalHomeContent').classList.add('hidden');
+        document.getElementById('adminModuleView').classList.add('hidden');
         document.getElementById('albumModuleView').classList.remove('hidden');
+        document.querySelectorAll('.sidebar-link').forEach(function(link) {
+          link.classList.toggle('active', link.dataset.module === 'album');
+        });
+        document.getElementById('currentModuleTitle').textContent = 'Álbum';
         document.getElementById('albumAdminPublishPanel').classList.toggle('hidden', !result.administrador);
         status.textContent = result.mensagem || 'Acesso autorizado.';
         albumCarregarCatalogo();
@@ -52,9 +57,8 @@
   }
 
   function voltarAoPortal() {
-    document.getElementById('albumModuleView').classList.add('hidden');
-    document.getElementById('portalHomeContent').classList.remove('hidden');
     albumFecharFigurinha();
+    abrirModulo('inicio');
   }
 
   function albumCarregarCatalogo() {

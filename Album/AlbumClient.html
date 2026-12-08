@@ -15,6 +15,7 @@
           sairPortal();
           return;
         }
+        document.getElementById('sidebarAlbumLink').classList.toggle('hidden', !result.autorizado);
         if (result.autorizado) {
           allowedCard.classList.remove('hidden');
         } else {

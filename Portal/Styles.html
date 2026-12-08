@@ -351,4 +351,41 @@
 
   .album-admin-list { margin-top: 42px; }
   .album-admin-list h3 { margin: 0 0 8px; color: var(--olive-dark); font: 500 25px Georgia, "Times New Roman", serif; }
+  /* Navegação modular do Portal Lumen */
+  .app-header { position: relative; z-index: 60; }
+  .app-workspace { display: flex; min-height: calc(100vh - 74px); }
+  .portal-sidebar { width: 248px; flex: 0 0 248px; display: flex; flex-direction: column;
+    gap: 7px; padding: 22px 14px 18px; color: #edf0e8;
+    background: linear-gradient(180deg, #344333, #263329);
+    transition: width .22s ease, flex-basis .22s ease, padding .22s ease; overflow: hidden; }
+  .sidebar-heading { padding: 5px 12px 12px; color: #c7cdbf; font-size: 10px;
+    font-weight: 800; letter-spacing: .15em; white-space: nowrap; }
+  .sidebar-link { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 13px;
+    padding: 10px 12px; border: 0; border-radius: 8px; background: transparent;
+    color: #e8ebe2; text-align: left; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .sidebar-link:hover { background: rgba(255,255,255,.09); }
+  .sidebar-link.active { color: #fff; background: rgba(217,194,139,.17); box-shadow: inset 3px 0 #d9c28b; }
+  .sidebar-icon { width: 22px; flex: 0 0 22px; color: #d9c28b; text-align: center; font-size: 19px; }
+  .sidebar-footer { margin-top: auto; padding: 16px 10px 4px; border-top: 1px solid rgba(255,255,255,.14);
+    color: #bfc9bb; font-size: 10px; white-space: nowrap; }
+  .portal-main { min-width: 0; flex: 1; padding: 0 0 32px; }
+  .portal-main-toolbar { height: 54px; display: flex; align-items: center; gap: 13px;
+    padding: 0 clamp(18px, 4vw, 48px); border-bottom: 1px solid var(--line);
+    color: var(--olive-dark); background: rgba(255,254,250,.72); font-size: 13px; font-weight: 700; }
+  .sidebar-toggle { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--white); color: var(--olive-dark); font-size: 18px; }
+  .sidebar-toggle:hover { background: #f0eee7; }
+  .app-shell.sidebar-collapsed .portal-sidebar { width: 0; flex-basis: 0; padding-left: 0; padding-right: 0; }
+  .portal-main > #portalHomeContent > .app-content, .portal-main > #adminModuleView > .app-content {
+    max-width: 1120px; margin: 0 auto; padding: 34px clamp(20px, 4vw, 48px); }
+  .portal-main #albumModuleView { padding: 0 clamp(18px, 4vw, 48px) 36px; }
+  @media (max-width: 700px) {
+    .app-header { min-height: 64px; padding: 10px 16px; }
+    .app-workspace { min-height: calc(100vh - 64px); }
+    .portal-sidebar { width: 218px; flex-basis: 218px; position: absolute; z-index: 40;
+      top: 64px; bottom: 0; min-height: calc(100vh - 64px); box-shadow: 8px 0 24px rgba(0,0,0,.12); }
+    .app-shell.sidebar-collapsed .portal-sidebar { width: 0; flex-basis: 0; box-shadow: none; }
+    .portal-main-toolbar { height: 48px; }
+    .portal-main #albumModuleView { padding-left: 16px; padding-right: 16px; }
+  }
 </style>

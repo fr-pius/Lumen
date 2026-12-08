@@ -623,7 +623,7 @@
       .portalListarHorarios(localStorage.getItem(PORTAL_SESSION_KEY),iso,iso);
   }
 
-  function criarLinhaCelebracao(item, admin) {
+  function criarLinhaCelebracao(item, admin, resumo) {
     const row=document.createElement('article'); row.className='schedule-event';
     const time=document.createElement('time'); time.className='schedule-event-time'; time.textContent=item.horario;
     const body=document.createElement('div'); body.className='schedule-event-body';
@@ -635,7 +635,7 @@
     if(item.tipo==='CONVENTUAL' && item.tema) {
       const theme=document.createElement('p'); theme.className='schedule-event-theme'; theme.textContent=item.tema; body.appendChild(theme);
     }
-    if(item.observacao) { const note=document.createElement('p'); note.className='schedule-event-note'; note.textContent=item.observacao; body.appendChild(note); }
+    if(item.observacao && !resumo) { const note=document.createElement('p'); note.className='schedule-event-note'; note.textContent=item.observacao; body.appendChild(note); }
     row.append(time,body);
     if(admin && item.id) {
       const actions=document.createElement('div'); actions.className='schedule-event-actions';
@@ -654,7 +654,7 @@
     if(conventual.length) {
       const group=document.createElement('div'); group.className='summary-mass-group';
       const label=document.createElement('p'); label.className='summary-group-label'; label.textContent='Missa conventual'; group.appendChild(label);
-      conventual.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false))); target.appendChild(group);
+      conventual.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false,true))); target.appendChild(group);
     }
     if(privadas.length) {
       const group=document.createElement('div'); group.className='summary-mass-group';
@@ -675,18 +675,67 @@
 
   function renderizarSemana(items, range, containerId, admin) {
     const container=document.getElementById(containerId); container.replaceChildren();
+    if (admin) {
+      const wrapper=document.createElement('div'); wrapper.className='schedule-matrix-wrap';
+      const table=document.createElement('table'); table.className='schedule-matrix';
+      const head=document.createElement('thead'), headRow=document.createElement('tr');
+      const corner=document.createElement('th'); corner.textContent='Sacerdote'; headRow.appendChild(corner);
+      const dates=[];
+      for(let i=0;i<7;i++) {
+        const date=deslocarData(range.start,i); dates.push(dataLocalISO(date));
+        const th=document.createElement('th');
+        th.textContent=date.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'numeric'});
+        headRow.appendChild(th);
+      }
+      head.appendChild(headRow); table.appendChild(head);
+      const body=document.createElement('tbody');
+      const priests=Array.from(new Set(items.map(item=>item.sacerdote))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      if(!priests.length) {
+        const tr=document.createElement('tr'), td=document.createElement('td');
+        td.colSpan=8; td.className='schedule-muted'; td.textContent='Ainda não há celebrações cadastradas nesta semana.';
+        tr.appendChild(td); body.appendChild(tr);
+      } else {
+        priests.forEach(priest=>{
+          const tr=document.createElement('tr'), name=document.createElement('th');
+          name.scope='row'; name.textContent=priest; tr.appendChild(name);
+          dates.forEach(date=>{
+            const td=document.createElement('td');
+            items.filter(item=>item.data===date && item.sacerdote===priest).forEach(item=>{
+              const event=document.createElement('div'); event.className='schedule-matrix-event';
+              const time=document.createElement('strong'); time.textContent=item.horario; event.appendChild(time);
+              if(item.tipo==='CONVENTUAL') {
+                const mark=document.createElement('span'); mark.className='conventual-mark'; mark.textContent='C'; mark.title='Missa conventual'; event.appendChild(mark);
+              }
+              if(item.tipo==='CONVENTUAL' && item.tema) {
+                const theme=document.createElement('small'); theme.textContent=item.tema; event.appendChild(theme);
+              }
+              const actions=document.createElement('div'); actions.className='schedule-event-actions';
+              const edit=document.createElement('button'); edit.type='button'; edit.className='text-link-button'; edit.textContent='Editar'; edit.addEventListener('click',()=>editarHorarioAdmin(item));
+              const remove=document.createElement('button'); remove.type='button'; remove.className='text-link-button danger-link'; remove.textContent='Excluir'; remove.addEventListener('click',()=>excluirHorarioAdmin(item.id,remove));
+              actions.append(edit,remove); event.appendChild(actions); td.appendChild(event);
+            });
+            if(!td.childNodes.length) td.textContent='—';
+            tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+      }
+      table.appendChild(body); wrapper.appendChild(table); container.appendChild(wrapper);
+      return;
+    }
     for(let i=0;i<7;i++) {
       const date=deslocarData(range.start,i), iso=dataLocalISO(date);
       const day=document.createElement('section'); day.className='schedule-day';
       const heading=document.createElement('h3'); heading.textContent=date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}); day.appendChild(heading);
       const events=items.filter(item=>item.data===iso);
       if(!events.length) { const empty=document.createElement('p'); empty.className='schedule-muted'; empty.textContent='Sem celebrações cadastradas.'; day.appendChild(empty); }
-      else events.forEach(item=>day.appendChild(criarLinhaCelebracao(item,admin)));
+      else events.forEach(item=>day.appendChild(criarLinhaCelebracao(item,false,false)));
       container.appendChild(day);
     }
   }
 
   function carregarSemanaAdmin() {
+    if (!document.getElementById('scheduleEventDate').value) document.getElementById('scheduleEventDate').value=dataLocalISO(new Date());
     const range=intervaloSemana(semanaAdminBase);
     document.getElementById('adminScheduleWeekLabel').textContent=range.start.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+' – '+deslocarData(range.start,6).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
     const target=document.getElementById('adminScheduleList'); target.innerHTML='<p class="schedule-muted">Carregando programação…</p>';

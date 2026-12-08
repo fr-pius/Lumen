@@ -479,7 +479,7 @@
         button.className = 'logout-button';
         button.textContent = item.estado === 'Ativo' ? 'Suspender acesso' : 'Reativar acesso';
         button.addEventListener('click', function() {
-          alterarEstadoUsuarioAdmin(item.email, item.estado === 'Ativo' ? 'suspender' : 'reativar', item.nome);
+          alterarEstadoUsuarioAdmin(item.email, item.estado === 'Ativo' ? 'suspender' : 'reativar', item.nome, button);
         });
         card.appendChild(button);
       }
@@ -487,19 +487,21 @@
     });
   }
 
-  function alterarEstadoUsuarioAdmin(email, acao, nome) {
+  function alterarEstadoUsuarioAdmin(email, acao, nome, button) {
     const suspender = acao === 'suspender';
     const pergunta = suspender
       ? 'Suspender o acesso de ' + (nome || email) + '? Todas as sessões e autorizações de dispositivos serão revogadas.'
       : 'Reativar o acesso de ' + (nome || email) + '? A pessoa precisará confirmar novamente o acesso por e-mail.';
     if (!window.confirm(pergunta)) return;
+    const restaurar = marcarBotaoOcupado(button, suspender ? 'Suspendendo…' : 'Reativando…');
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
       .withSuccessHandler(function() {
+        restaurar();
         mostrarAdminMensagem(suspender ? 'Acesso suspenso e autorizações revogadas.' : 'Acesso reativado. Será necessária nova confirmação por e-mail.');
         carregarUsuariosAdmin();
       })
-      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
+      .withFailureHandler(function(error) { restaurar(); mostrarAdminMensagem(mensagemErro(error)); })
       .portalAdminAlterarEstadoUsuario(token, email, acao);
   }
 
@@ -539,18 +541,26 @@
         button.type = 'button';
         button.className = 'logout-button';
         button.textContent = 'Revogar';
-        button.addEventListener('click', function() { revogarConviteAdmin(item.hash); });
+        button.addEventListener('click', function() { revogarConviteAdmin(item.hash, button); });
         card.appendChild(button);
       }
       container.appendChild(card);
     });
   }
 
-  function revogarConviteAdmin(hash) {
+  function revogarConviteAdmin(hash, button) {
+    const restaurar = marcarBotaoOcupado(button, 'Revogando…');
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
-      .withSuccessHandler(function() { mostrarAdminMensagem('Convite revogado.'); carregarConvitesAdmin(); })
-      .withFailureHandler(function(error) { mostrarAdminMensagem(mensagemErro(error)); })
+      .withSuccessHandler(function() {
+        restaurar();
+        mostrarAdminMensagem('Convite revogado.');
+        carregarConvitesAdmin();
+      })
+      .withFailureHandler(function(error) {
+        restaurar();
+        mostrarAdminMensagem(mensagemErro(error));
+      })
       .portalAdminRevogarConvite(token, hash);
   }
 

@@ -390,4 +390,60 @@
     .portal-main-toolbar { height: 48px; }
     .portal-main #albumModuleView { padding-left: 16px; padding-right: 16px; }
   }
+
+  /* Horários das Missas */
+  .mass-summary-card { margin:28px 0 22px; padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--white); }
+  .mass-summary-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .mass-summary-heading .eyebrow { margin-bottom:5px; }
+  .mass-summary-heading h3 { margin:0; color:var(--olive-dark); font:500 25px Georgia,serif; }
+  .day-switch { display:flex; gap:4px; padding:4px; border-radius:9px; background:#f0eee7; }
+  .day-switch button { border:0; border-radius:6px; padding:8px 12px; color:var(--muted); background:transparent; font-size:12px; font-weight:650; }
+  .day-switch button.active { color:var(--olive-dark); background:var(--white); box-shadow:0 1px 4px rgba(30,35,25,.1); }
+  .mass-summary-date { margin:14px 0 12px; color:var(--muted); font-size:13px; text-transform:capitalize; }
+  .mass-summary-content { display:grid; gap:14px; }
+  .summary-group-label { margin:0 0 6px; color:var(--olive-dark); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .schedule-event { display:flex; align-items:flex-start; gap:13px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .schedule-event-time { min-width:58px; color:var(--olive-dark); font-size:15px; font-weight:750; font-variant-numeric:tabular-nums; }
+  .schedule-event-body { min-width:0; flex:1; }
+  .schedule-event-heading { display:flex; align-items:center; gap:8px; }
+  .schedule-event-heading strong { font-size:14px; font-weight:650; }
+  .schedule-event-theme { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .schedule-event-note { margin:4px 0 0; color:var(--muted); font-size:12px; }
+  .conventual-mark { display:inline-grid; width:23px; height:23px; flex:0 0 23px; place-items:center; border:1px solid #b89a5b; border-radius:50%; color:#80683c; background:#f7f0df; font:700 12px Georgia,serif; }
+  .schedule-muted { margin:8px 0; color:var(--muted); font-size:13px; }
+  .text-link-button { border:0; padding:5px 0; color:var(--olive); background:transparent; font-size:12px; font-weight:700; }
+  .text-link-button:hover { color:var(--olive-dark); text-decoration:underline; }
+  .text-link-button.danger-link { color:#8a5147; }
+  .schedule-page { max-width:1000px; }
+  .schedule-week-toolbar, .schedule-admin-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:20px 0; }
+  .schedule-week-toolbar strong, .schedule-admin-toolbar strong { color:var(--olive-dark); font-size:13px; text-transform:capitalize; }
+  .schedule-week-list { display:grid; gap:14px; }
+  .schedule-day { padding:18px 20px; border:1px solid var(--line); border-radius:10px; background:var(--white); }
+  .schedule-day h3 { margin:0 0 6px; color:var(--olive-dark); font:500 20px Georgia,serif; text-transform:capitalize; }
+  .schedule-day .schedule-event:last-child { border-bottom:0; }
+  .schedule-event-actions { display:flex; gap:12px; align-items:center; }
+  .schedule-legend { display:flex; align-items:center; gap:8px; margin-top:18px; color:var(--muted); font-size:12px; }
+  .schedule-admin-section { margin:42px 0; padding-top:30px; border-top:1px solid var(--line); }
+  .schedule-admin-section h2 { color:var(--olive-dark); font-size:29px; }
+  .schedule-event-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; max-width:760px; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--white); }
+  .schedule-event-form label { align-self:end; }
+  .schedule-event-form input, .schedule-event-form select { min-height:42px; }
+  #scheduleThemeField { grid-column:1 / -1; }
+  #scheduleThemeField label { display:block; margin-bottom:8px; }
+  .schedule-form-actions { grid-column:1 / -1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .schedule-form-actions .primary-button { width:auto; min-width:170px; padding:0 18px; }
+  .schedule-admin-toolbar { max-width:760px; }
+  .schedule-admin-toolbar .logout-button { padding:8px 10px; }
+  @media(max-width:600px) {
+    .mass-summary-card { padding:17px; }
+    .day-switch { width:100%; }
+    .day-switch button { flex:1; padding:9px 6px; }
+    .schedule-event-form { grid-template-columns:1fr; }
+    #scheduleThemeField, .schedule-form-actions { grid-column:1; }
+    .schedule-event-actions { flex-direction:column; align-items:flex-end; gap:4px; }
+    .schedule-week-toolbar { align-items:stretch; }
+    .schedule-week-toolbar .logout-button { flex:1; }
+    .schedule-week-toolbar strong { width:100%; order:-1; text-align:center; }
+  }
+
 </style>

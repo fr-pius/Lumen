@@ -646,21 +646,65 @@
     return row;
   }
 
+  function criarCartaoResumo(item) {
+    const card=document.createElement('article');
+    card.className='summary-mass-card-item' + (item.tipo==='CONVENTUAL' ? ' is-conventual' : ' is-private');
+    const top=document.createElement('div');
+    top.className='summary-mass-card-top';
+    const kind=document.createElement('span');
+    kind.className='summary-mass-kind';
+    kind.textContent=item.tipo==='CONVENTUAL' ? 'Missa conventual' : 'Missa privada';
+    top.appendChild(kind);
+    if(item.tipo==='CONVENTUAL') {
+      const seal=document.createElement('span');
+      seal.className='conventual-mark summary-conventual-mark';
+      seal.textContent='C';
+      seal.title='Missa conventual';
+      top.appendChild(seal);
+    }
+    const time=document.createElement('time');
+    time.className='summary-mass-time';
+    time.textContent=item.horario;
+    const details=document.createElement('div');
+    details.className='summary-mass-details';
+    if(item.tipo==='CONVENTUAL' && item.tema) {
+      const theme=document.createElement('p');
+      theme.className='summary-mass-theme';
+      theme.textContent=item.tema;
+      details.appendChild(theme);
+    }
+    const priest=document.createElement('p');
+    priest.className='summary-mass-priest';
+    priest.textContent=item.sacerdote;
+    details.appendChild(priest);
+    card.append(top,time,details);
+    return card;
+  }
+
   function renderizarResumoHorario(items) {
-    const target=document.getElementById('massSummaryContent'); target.replaceChildren();
-    if(!items.length) { const empty=document.createElement('p'); empty.className='schedule-muted'; empty.textContent='Não há Missas cadastradas para este dia.'; target.appendChild(empty); return; }
-    const conventual=items.filter(item=>item.tipo==='CONVENTUAL');
-    const privadas=items.filter(item=>item.tipo!=='CONVENTUAL');
-    if(conventual.length) {
-      const group=document.createElement('div'); group.className='summary-mass-group';
-      const label=document.createElement('p'); label.className='summary-group-label'; label.textContent='Missa conventual'; group.appendChild(label);
-      conventual.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false,true))); target.appendChild(group);
+    const target=document.getElementById('massSummaryContent');
+    target.replaceChildren();
+    let demonstracao=false;
+    if(!items.length) {
+      demonstracao=true;
+      items=[
+        {horario:'07:00',sacerdote:'Dom Bento de Alcântara',tipo:'CONVENTUAL',tema:'Missa conventual'},
+        {horario:'09:00',sacerdote:'Pe. André Martins',tipo:'PRIVADA',tema:''},
+        {horario:'17:30',sacerdote:'Pe. Tomás de Oliveira',tipo:'PRIVADA',tema:''}
+      ];
     }
-    if(privadas.length) {
-      const group=document.createElement('div'); group.className='summary-mass-group';
-      const label=document.createElement('p'); label.className='summary-group-label'; label.textContent='Missas privadas'; group.appendChild(label);
-      privadas.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false))); target.appendChild(group);
+    if(demonstracao) {
+      const note=document.createElement('p');
+      note.className='mass-summary-demo-note';
+      note.textContent='Exemplo ilustrativo · dados fictícios';
+      target.appendChild(note);
     }
+    const grid=document.createElement('div');
+    grid.className='summary-mass-grid';
+    items.slice().sort((a,b)=>String(a.horario).localeCompare(String(b.horario))).forEach(item=>{
+      grid.appendChild(criarCartaoResumo(item));
+    });
+    target.appendChild(grid);
   }
 
   function carregarSemanaConsulta() {

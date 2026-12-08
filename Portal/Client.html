@@ -258,6 +258,7 @@
     document.getElementById('sidebarAlbumLink').classList.add('hidden');
     carregarAcessoAlbum();
     abrirModulo('inicio');
+    carregarResumoHorario();
 
     // A interface administrativa é exibida somente para a sessão do administrador.
     // É necessário redefinir a visibilidade a cada entrada, pois contas diferentes
@@ -300,13 +301,18 @@
     const home = document.getElementById('portalHomeContent');
     const admin = document.getElementById('adminModuleView');
     const album = document.getElementById('albumModuleView');
+    const horarios = document.getElementById('horariosModuleView');
     if (album) { album.classList.add('hidden'); albumFecharFigurinha(); }
     if (home) home.classList.toggle('hidden', modulo !== 'inicio');
     if (admin) admin.classList.toggle('hidden', modulo !== 'admin');
+    if (horarios) horarios.classList.toggle('hidden', modulo !== 'horarios');
     document.querySelectorAll('.sidebar-link').forEach(function(link) {
       link.classList.toggle('active', link.dataset.module === modulo);
     });
-    document.getElementById('currentModuleTitle').textContent = modulo === 'admin' ? 'Administração' : 'Visão geral';
+    document.getElementById('currentModuleTitle').textContent =
+      modulo === 'admin' ? 'Administração' : modulo === 'horarios' ? 'Horários' : 'Visão geral';
+    if (modulo === 'horarios') carregarSemanaConsulta();
+    if (modulo === 'admin' && portalSessaoEhAdmin) carregarSemanaAdmin();
   }
 
   function iniciaisPerfil(texto) {
@@ -584,4 +590,164 @@
     const message = error && error.message ? error.message : String(error || 'Erro desconhecido.');
     return message.replace(/^Exception:\s*/, '');
   }
+
+  // Horários das Missas — calendário local, com semanas iniciadas no domingo.
+  let resumoDiaOffset = 0;
+  let semanaConsultaBase = new Date();
+  let semanaAdminBase = new Date();
+
+  function dataLocalISO(date) {
+    return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+  }
+  function deslocarData(date, days) {
+    const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    result.setDate(result.getDate()+days);
+    return result;
+  }
+  function intervaloSemana(base) {
+    const start = deslocarData(base, -base.getDay());
+    return {inicio:dataLocalISO(start), fim:dataLocalISO(deslocarData(start,6)), start:start};
+  }
+
+  function carregarResumoHorario() { resumoDiaOffset=0; selecionarDiaResumo(0); }
+  function selecionarDiaResumo(offset) {
+    resumoDiaOffset=offset;
+    document.querySelectorAll('.day-switch button').forEach(button => button.classList.toggle('active', Number(button.dataset.dayOffset)===offset));
+    const date=deslocarData(new Date(),offset), iso=dataLocalISO(date);
+    document.getElementById('massSummaryDate').textContent=date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const target=document.getElementById('massSummaryContent');
+    target.innerHTML='<p class="schedule-muted">Consultando programação…</p>';
+    google.script.run
+      .withSuccessHandler(items=>renderizarResumoHorario(items||[]))
+      .withFailureHandler(error=>{target.textContent=mensagemErro(error);})
+      .portalListarHorarios(localStorage.getItem(PORTAL_SESSION_KEY),iso,iso);
+  }
+
+  function criarLinhaCelebracao(item, admin) {
+    const row=document.createElement('article'); row.className='schedule-event';
+    const time=document.createElement('time'); time.className='schedule-event-time'; time.textContent=item.horario;
+    const body=document.createElement('div'); body.className='schedule-event-body';
+    const heading=document.createElement('div'); heading.className='schedule-event-heading';
+    if(item.tipo==='CONVENTUAL') {
+      const mark=document.createElement('span'); mark.className='conventual-mark'; mark.textContent='C'; mark.title='Missa conventual'; heading.appendChild(mark);
+    }
+    const priest=document.createElement('strong'); priest.textContent=item.sacerdote; heading.appendChild(priest); body.appendChild(heading);
+    if(item.tipo==='CONVENTUAL' && item.tema) {
+      const theme=document.createElement('p'); theme.className='schedule-event-theme'; theme.textContent=item.tema; body.appendChild(theme);
+    }
+    if(item.observacao) { const note=document.createElement('p'); note.className='schedule-event-note'; note.textContent=item.observacao; body.appendChild(note); }
+    row.append(time,body);
+    if(admin && item.id) {
+      const actions=document.createElement('div'); actions.className='schedule-event-actions';
+      const edit=document.createElement('button'); edit.type='button'; edit.className='text-link-button'; edit.textContent='Editar'; edit.addEventListener('click',()=>editarHorarioAdmin(item));
+      const remove=document.createElement('button'); remove.type='button'; remove.className='text-link-button danger-link'; remove.textContent='Excluir'; remove.addEventListener('click',()=>excluirHorarioAdmin(item.id,remove));
+      actions.append(edit,remove); row.appendChild(actions);
+    }
+    return row;
+  }
+
+  function renderizarResumoHorario(items) {
+    const target=document.getElementById('massSummaryContent'); target.replaceChildren();
+    if(!items.length) { const empty=document.createElement('p'); empty.className='schedule-muted'; empty.textContent='Não há Missas cadastradas para este dia.'; target.appendChild(empty); return; }
+    const conventual=items.filter(item=>item.tipo==='CONVENTUAL');
+    const privadas=items.filter(item=>item.tipo!=='CONVENTUAL');
+    if(conventual.length) {
+      const group=document.createElement('div'); group.className='summary-mass-group';
+      const label=document.createElement('p'); label.className='summary-group-label'; label.textContent='Missa conventual'; group.appendChild(label);
+      conventual.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false))); target.appendChild(group);
+    }
+    if(privadas.length) {
+      const group=document.createElement('div'); group.className='summary-mass-group';
+      const label=document.createElement('p'); label.className='summary-group-label'; label.textContent='Missas privadas'; group.appendChild(label);
+      privadas.forEach(item=>group.appendChild(criarLinhaCelebracao(item,false))); target.appendChild(group);
+    }
+  }
+
+  function carregarSemanaConsulta() {
+    const range=intervaloSemana(semanaConsultaBase);
+    document.getElementById('scheduleWeekLabel').textContent=range.start.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+' – '+deslocarData(range.start,6).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+    const target=document.getElementById('scheduleWeekContent'); target.innerHTML='<p class="schedule-muted">Carregando programação…</p>';
+    google.script.run.withSuccessHandler(items=>renderizarSemana(items||[],range,'scheduleWeekContent',false))
+      .withFailureHandler(error=>{target.textContent=mensagemErro(error);})
+      .portalListarHorarios(localStorage.getItem(PORTAL_SESSION_KEY),range.inicio,range.fim);
+  }
+  function moverSemanaConsulta(delta) { semanaConsultaBase=deslocarData(semanaConsultaBase,delta*7); carregarSemanaConsulta(); }
+
+  function renderizarSemana(items, range, containerId, admin) {
+    const container=document.getElementById(containerId); container.replaceChildren();
+    for(let i=0;i<7;i++) {
+      const date=deslocarData(range.start,i), iso=dataLocalISO(date);
+      const day=document.createElement('section'); day.className='schedule-day';
+      const heading=document.createElement('h3'); heading.textContent=date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}); day.appendChild(heading);
+      const events=items.filter(item=>item.data===iso);
+      if(!events.length) { const empty=document.createElement('p'); empty.className='schedule-muted'; empty.textContent='Sem celebrações cadastradas.'; day.appendChild(empty); }
+      else events.forEach(item=>day.appendChild(criarLinhaCelebracao(item,admin)));
+      container.appendChild(day);
+    }
+  }
+
+  function carregarSemanaAdmin() {
+    const range=intervaloSemana(semanaAdminBase);
+    document.getElementById('adminScheduleWeekLabel').textContent=range.start.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+' – '+deslocarData(range.start,6).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+    const target=document.getElementById('adminScheduleList'); target.innerHTML='<p class="schedule-muted">Carregando programação…</p>';
+    google.script.run.withSuccessHandler(items=>renderizarSemana(items||[],range,'adminScheduleList',true))
+      .withFailureHandler(error=>{target.textContent=mensagemErro(error);})
+      .portalListarHorarios(localStorage.getItem(PORTAL_SESSION_KEY),range.inicio,range.fim);
+  }
+  function moverSemanaAdmin(delta) { semanaAdminBase=deslocarData(semanaAdminBase,delta*7); carregarSemanaAdmin(); }
+
+  function alternarTemaHorario() {
+    document.getElementById('scheduleThemeField').classList.toggle('hidden',document.getElementById('scheduleEventType').value!=='CONVENTUAL');
+  }
+  function limparFormularioHorario() {
+    document.getElementById('scheduleEventForm').reset();
+    document.getElementById('scheduleEventId').value='';
+    document.getElementById('scheduleEventDate').value=dataLocalISO(new Date());
+    document.getElementById('scheduleEventType').value='CONVENTUAL';
+    document.getElementById('scheduleSaveButton').textContent='Salvar horário';
+    alternarTemaHorario();
+  }
+  function editarHorarioAdmin(item) {
+    document.getElementById('scheduleEventId').value=item.id;
+    document.getElementById('scheduleEventDate').value=item.data;
+    document.getElementById('scheduleEventTime').value=item.horario;
+    document.getElementById('scheduleEventPriest').value=item.sacerdote;
+    document.getElementById('scheduleEventType').value=item.tipo;
+    document.getElementById('scheduleEventTheme').value=item.tema||'';
+    document.getElementById('scheduleEventNote').value=item.observacao||'';
+    document.getElementById('scheduleSaveButton').textContent='Atualizar horário';
+    alternarTemaHorario();
+    document.getElementById('scheduleEventForm').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function salvarHorarioAdmin(event) {
+    event.preventDefault();
+    const button=event.submitter||document.getElementById('scheduleSaveButton');
+    const restore=marcarBotaoOcupado(button,'Salvando horário…');
+    const payload={
+      id:document.getElementById('scheduleEventId').value,
+      data:document.getElementById('scheduleEventDate').value,
+      horario:document.getElementById('scheduleEventTime').value,
+      sacerdote:document.getElementById('scheduleEventPriest').value,
+      tipo:document.getElementById('scheduleEventType').value,
+      tema:document.getElementById('scheduleEventTheme').value,
+      observacao:document.getElementById('scheduleEventNote').value
+    };
+    google.script.run.withSuccessHandler(result=>{
+      restore(); limparFormularioHorario(); mostrarAdminMensagem(result.mensagem||'Horário salvo.');
+      semanaAdminBase=new Date(payload.data+'T12:00:00'); carregarSemanaAdmin(); selecionarDiaResumo(0);
+      if(!document.getElementById('horariosModuleView').classList.contains('hidden')) carregarSemanaConsulta();
+    }).withFailureHandler(error=>{restore();mostrarAdminMensagem(mensagemErro(error));})
+      .portalAdminSalvarHorario(localStorage.getItem(PORTAL_SESSION_KEY),payload);
+  }
+  function excluirHorarioAdmin(id,button) {
+    if(!window.confirm('Excluir esta celebração da programação?')) return;
+    const restore=marcarBotaoOcupado(button,'Excluindo…');
+    google.script.run.withSuccessHandler(result=>{
+      restore(); mostrarAdminMensagem(result.mensagem||'Celebração excluída.');
+      carregarSemanaAdmin(); selecionarDiaResumo(0);
+      if(!document.getElementById('horariosModuleView').classList.contains('hidden')) carregarSemanaConsulta();
+    }).withFailureHandler(error=>{restore();mostrarAdminMensagem(mensagemErro(error));})
+      .portalAdminExcluirHorario(localStorage.getItem(PORTAL_SESSION_KEY),id);
+  }
+
 </script>

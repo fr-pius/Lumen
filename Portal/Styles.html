@@ -391,6 +391,28 @@
     .portal-main #albumModuleView { padding-left: 16px; padding-right: 16px; }
   }
 
+  /* Cartão de Missas: leitura em colunas e hierarquia visual */
+  .mass-summary-card { width:100%; padding:clamp(20px,2.5vw,30px); }
+  .mass-summary-content { display:block; }
+  .mass-summary-demo-note { margin:0 0 12px; color:#858779; font-size:11px; font-style:italic; letter-spacing:.025em; }
+  .summary-mass-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px; }
+  .summary-mass-card-item { position:relative; min-width:0; min-height:168px; display:flex; flex-direction:column; padding:18px 20px 17px; overflow:hidden; border:1px solid #e6e1d3; border-radius:11px; background:linear-gradient(145deg,#fffefa,#f8f6ef); }
+  .summary-mass-card-item.is-conventual { border-color:#d8c69b; background:linear-gradient(145deg,#fffdf7,#f7f0df); }
+  .summary-mass-card-top { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:25px; }
+  .summary-mass-kind { color:var(--olive-dark); font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+  .summary-conventual-mark { width:29px; height:29px; flex-basis:29px; font-size:15px; box-shadow:0 1px 4px rgba(80,64,30,.09); }
+  .summary-mass-time { display:block; margin:13px 0 8px; color:#9a7940; font:500 clamp(34px,3.4vw,43px)/1 Georgia,"Times New Roman",serif; letter-spacing:-.045em; font-variant-numeric:tabular-nums; }
+  .summary-mass-card-item.is-private .summary-mass-time { color:var(--olive); }
+  .summary-mass-details { margin-top:auto; }
+  .summary-mass-theme { margin:0 0 5px; color:#63583f; font:italic 15px/1.35 Georgia,"Times New Roman",serif; }
+  .summary-mass-priest { margin:0; color:#565b50; font-size:13px; font-weight:650; line-height:1.4; }
+  @media(max-width:600px) {
+    .mass-summary-card { padding:17px; }
+    .summary-mass-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; }
+    .summary-mass-card-item { min-height:150px; padding:15px; }
+    .summary-mass-time { margin:10px 0 7px; font-size:36px; }
+  }
+
   /* Horários das Missas */
   .mass-summary-card { margin:28px 0 22px; padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--white); }
   .mass-summary-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }

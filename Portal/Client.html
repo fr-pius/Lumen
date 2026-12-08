@@ -1,6 +1,7 @@
 <script>
   const PORTAL_SESSION_KEY = 'portalLumen.session';
   let emailCadastroAtual = '';
+  let portalSessaoEhAdmin = false;
   let emailLoginAtual = '';
   let conviteAtual = '';
 
@@ -202,13 +203,16 @@
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
     atualizarMenuConta(result.usuario || {});
+    portalSessaoEhAdmin = result.administrador === true;
+    document.getElementById('sidebarAdminLink').classList.toggle('hidden', !portalSessaoEhAdmin);
     carregarAcessoAlbum();
+    abrirModulo('inicio');
 
     // A interface administrativa é exibida somente para a sessão do administrador.
     // É necessário redefinir a visibilidade a cada entrada, pois contas diferentes
     // podem ser usadas no mesmo navegador sem recarregar a página.
     const adminPanel = document.getElementById('adminPanel');
-    const isAdmin = result.administrador === true;
+    const isAdmin = portalSessaoEhAdmin;
     adminPanel.classList.toggle('hidden', !isAdmin);
 
     if (isAdmin) {
@@ -229,6 +233,29 @@
         adminNotice.classList.add('hidden');
       }
     }
+  }
+
+  function alternarBarraLateral() {
+    const shell = document.getElementById('appShell');
+    const collapsed = shell.classList.toggle('sidebar-collapsed');
+    const button = document.getElementById('sidebarToggle');
+    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    button.setAttribute('aria-label', collapsed ? 'Mostrar menu' : 'Ocultar menu');
+  }
+
+  function abrirModulo(modulo) {
+    if (modulo === 'admin' && !portalSessaoEhAdmin) return;
+    if (modulo === 'album') { abrirAlbum(); return; }
+    const home = document.getElementById('portalHomeContent');
+    const admin = document.getElementById('adminModuleView');
+    const album = document.getElementById('albumModuleView');
+    if (album) { album.classList.add('hidden'); albumFecharFigurinha(); }
+    if (home) home.classList.toggle('hidden', modulo !== 'inicio');
+    if (admin) admin.classList.toggle('hidden', modulo !== 'admin');
+    document.querySelectorAll('.sidebar-link').forEach(function(link) {
+      link.classList.toggle('active', link.dataset.module === modulo);
+    });
+    document.getElementById('currentModuleTitle').textContent = modulo === 'admin' ? 'Administração' : 'Visão geral';
   }
 
   function iniciaisPerfil(texto) {

@@ -10,7 +10,7 @@ const PORTAL_CONFIG = {
   CODE_TTL_MINUTES: 10,
   CODE_COOLDOWN_SECONDS: 60,
   CODE_MAX_ATTEMPTS: 5,
-  SESSION_TTL_DAYS: 7, // prazo da sessão atual; separado da confiança do dispositivo
+  SESSION_TTL_MONTHS: 6, // sessão e autorização persistente válidas por seis meses
   DEVICE_TTL_MONTHS: 6 // autorização do dispositivo, contada da confirmação por e-mail
 };
 
@@ -445,7 +445,8 @@ function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialIn
 
 function criarSessaoPortal_(ss, email, now, limiteExpiracao) {
   const token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
-  const prazoPadrao = new Date(now.getTime() + PORTAL_CONFIG.SESSION_TTL_DAYS * 86400000);
+  // Usa meses de calendário, não 180/182 dias, para cumprir o prazo experimental de seis meses.
+  const prazoPadrao = calcularExpiracaoDispositivoPortal_(now);
   const expires = limiteExpiracao instanceof Date && limiteExpiracao.getTime() < prazoPadrao.getTime()
     ? limiteExpiracao
     : prazoPadrao;

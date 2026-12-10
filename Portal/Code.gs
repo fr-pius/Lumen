@@ -446,7 +446,7 @@ function portalEntrarDispositivo(emailInformado, deviceIdInformado, credentialIn
 function criarSessaoPortal_(ss, email, now, limiteExpiracao) {
   const token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
   // Usa meses de calendário, não 180/182 dias, para cumprir o prazo experimental de seis meses.
-  const prazoPadrao = calcularExpiracaoDispositivoPortal_(now);
+  const prazoPadrao = calcularExpiracaoSessaoPortal_(now);
   const expires = limiteExpiracao instanceof Date && limiteExpiracao.getTime() < prazoPadrao.getTime()
     ? limiteExpiracao
     : prazoPadrao;
@@ -504,11 +504,19 @@ function portalAdminRevogarDispositivo(tokenSessao, emailInformado) {
 }
 
 function calcularExpiracaoDispositivoPortal_(authorizedAt) {
-  if (!(authorizedAt instanceof Date) || isNaN(authorizedAt.getTime())) return null;
-  const expiry = new Date(authorizedAt.getTime());
+  return calcularExpiracaoMesesPortal_(authorizedAt, PORTAL_CONFIG.DEVICE_TTL_MONTHS);
+}
+
+function calcularExpiracaoSessaoPortal_(createdAt) {
+  return calcularExpiracaoMesesPortal_(createdAt, PORTAL_CONFIG.SESSION_TTL_MONTHS);
+}
+
+function calcularExpiracaoMesesPortal_(dateValue, months) {
+  if (!(dateValue instanceof Date) || isNaN(dateValue.getTime())) return null;
+  const expiry = new Date(dateValue.getTime());
   const day = expiry.getDate();
   expiry.setDate(1);
-  expiry.setMonth(expiry.getMonth() + PORTAL_CONFIG.DEVICE_TTL_MONTHS);
+  expiry.setMonth(expiry.getMonth() + months);
   const lastDay = new Date(expiry.getFullYear(), expiry.getMonth() + 1, 0).getDate();
   expiry.setDate(Math.min(day, lastDay));
   return expiry;

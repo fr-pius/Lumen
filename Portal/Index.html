@@ -186,11 +186,30 @@
         </form>
         <div id="adminScheduleList" class="schedule-week-list"><p class="schedule-muted">Carregando semana…</p></div>
       </section>
-      <div class="album-admin-list">
-        <h3>Permissões do Álbum</h3>
-        <p class="form-intro">Autorize ou revogue o acesso individual dos participantes ativos. O administrador principal mantém acesso administrativo.</p>
-        <div id="albumAdminList"></div>
-      </div>
+      <section class="permission-manager" aria-labelledby="permissionManagerTitle">
+        <h2 id="permissionManagerTitle">Gerenciamento de permissões</h2>
+        <p class="form-intro">Selecione um módulo para consultar e administrar as contas autorizadas. Somente participantes ativos podem receber permissões.</p>
+
+        <details class="album-admin-list permission-module" data-permission-module="album">
+          <summary>
+            <span>Álbum</span>
+            <span class="permission-summary-note">Gerenciar acesso ao módulo</span>
+          </summary>
+          <div class="permission-module-content">
+            <h3>Contas autorizadas</h3>
+            <div id="albumAdminList" aria-live="polite"><p class="schedule-muted">Carregando permissões…</p></div>
+            <div class="permission-add-area">
+              <label for="albumAdminAddSelect">Acrescentar participante</label>
+              <div class="permission-add-controls">
+                <select id="albumAdminAddSelect">
+                  <option value="">Selecione uma conta ativa sem autorização</option>
+                </select>
+                <button id="albumAdminAddButton" class="primary-button" type="button" onclick="concederAcessoAlbumSelecionado()" disabled>Conceder acesso</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
     </section>
     </section>
     <section id="horariosModuleView" class="hidden">

@@ -14,7 +14,7 @@
 
   function iniciarPortal() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('diagnostico') === 'dispositivo') {
+    if (window.PORTAL_DIAGNOSTICO_INICIAL === 'dispositivo') {
       exibirDiagnosticoDispositivo();
       return;
     }

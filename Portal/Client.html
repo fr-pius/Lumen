@@ -367,8 +367,10 @@
   function abrirArea(result) {
     const authShell = document.getElementById('authShell');
     const appShell = document.getElementById('appShell');
+    authShell.hidden = true;
     authShell.classList.add('hidden');
     authShell.style.display = 'none';
+    appShell.hidden = false;
     appShell.classList.remove('hidden');
     appShell.style.display = '';
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
@@ -541,8 +543,10 @@
     fecharMenuConta();
     const currentToken = localStorage.getItem(PORTAL_SESSION_KEY);
     localStorage.removeItem(PORTAL_SESSION_KEY);
+    document.getElementById('appShell').hidden = true;
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('appShell').style.display = 'none';
+    document.getElementById('authShell').hidden = false;
     document.getElementById('authShell').classList.remove('hidden');
     document.getElementById('authShell').style.display = '';
     const albumView = document.getElementById('albumModuleView');

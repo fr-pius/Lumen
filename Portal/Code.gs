@@ -733,7 +733,86 @@ function validarCodigoPortal_(sheet, row, email, purpose, code) {
   }
 }
 
+/**
+ * Migração única: estende somente sessões ainda válidas no momento da implantação.
+ * A nova validade é limitada a seis meses da criação da sessão e ao vencimento
+ * mais distante entre os dispositivos ainda autorizados para aquele e-mail.
+ * Sessões expiradas/revogadas e dispositivos vencidos/revogados não são reativados.
+ */
+function migrarSessoesAtivasParaSeisMeses_() {
+  const props = PropertiesService.getScriptProperties();
+  const migrationKey = 'PORTAL_SESSIONS_SIX_MONTHS_MIGRATED_V1';
+  if (props.getProperty(migrationKey) === '1') return;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (props.getProperty(migrationKey) === '1') return;
+
+    const ss = obterPlanilhaPortal_();
+    const sessions = ss.getSheetByName('Sessões');
+    const devices = ss.getSheetByName('Dispositivos');
+    if (!sessions || !devices) throw new Error('Abas de sessões ou dispositivos não encontradas.');
+
+    const now = new Date();
+    const sessionLast = sessions.getLastRow();
+    const deviceLast = devices.getLastRow();
+    if (sessionLast < 2 || deviceLast < 2) {
+      props.setProperty(migrationKey, '1');
+      return;
+    }
+
+    const deviceRows = devices.getRange(2, 1, deviceLast - 1, 8).getValues();
+    const maxDeviceExpiryByEmail = {};
+    deviceRows.forEach(r => {
+      const email = normalizarEmailPortal_(r[0]);
+      const revokedAt = r[5];
+      const expiry = r[7] instanceof Date ? r[7] : calcularExpiracaoDispositivoPortal_(r[3]);
+      if (!email || revokedAt || !(expiry instanceof Date) || expiry.getTime() <= now.getTime()) return;
+      if (!maxDeviceExpiryByEmail[email] || expiry.getTime() > maxDeviceExpiryByEmail[email].getTime()) {
+        maxDeviceExpiryByEmail[email] = expiry;
+      }
+    });
+
+    const range = sessions.getRange(2, 1, sessionLast - 1, 5);
+    const rows = range.getValues();
+    let changed = false;
+    rows.forEach(r => {
+      const createdAt = r[2];
+      const oldExpiry = r[3];
+      const revokedAt = r[4];
+      const email = normalizarEmailPortal_(r[1]);
+
+      // Não ressuscita sessão vencida, revogada ou com datas inválidas.
+      if (revokedAt || !(oldExpiry instanceof Date) || oldExpiry.getTime() <= now.getTime()) return;
+      if (!(createdAt instanceof Date) || !email) return;
+
+      const authorizedDeviceExpiry = maxDeviceExpiryByEmail[email];
+      if (!(authorizedDeviceExpiry instanceof Date)) return;
+
+      const sixMonthExpiry = calcularExpiracaoSessaoPortal_(createdAt);
+      const newExpiry = sixMonthExpiry.getTime() < authorizedDeviceExpiry.getTime()
+        ? sixMonthExpiry
+        : authorizedDeviceExpiry;
+
+      if (newExpiry.getTime() > oldExpiry.getTime()) {
+        r[3] = newExpiry;
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      sessions.getRange(2, 1, rows.length, 5).setValues(rows);
+      SpreadsheetApp.flush();
+    }
+    props.setProperty(migrationKey, '1');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function validarSessaoPortal_(token) {
+  migrarSessoesAtivasParaSeisMeses_();
   if (!token || String(token).length < 40) return null;
   const ss = obterPlanilhaPortal_();
   const sheet = ss.getSheetByName('Sessões');

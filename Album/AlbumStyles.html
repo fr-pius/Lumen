@@ -204,4 +204,45 @@
     }
   }
 
+
+  /* Administração modular de permissões */
+  .permission-manager { margin-top: 38px; }
+  .permission-module {
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--white);
+    overflow: hidden;
+  }
+  .permission-module > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    color: var(--olive-dark);
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+  }
+  .permission-module > summary::-webkit-details-marker { display: none; }
+  .permission-module > summary::after { content: "+"; color: var(--olive); font-size: 20px; font-weight: 400; }
+  .permission-module[open] > summary::after { content: "−"; }
+  .permission-summary-note { margin-left: auto; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .permission-module-content { padding: 4px 18px 18px; border-top: 1px solid var(--line); }
+  .permission-module-content h3 { margin: 15px 0 8px; color: var(--olive-dark); font: 500 21px Georgia,serif; }
+  .permission-account-row { min-width: 0; }
+  .permission-add-area { margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+  .permission-add-area label { display: block; margin-bottom: 8px; color: var(--ink); font-size: 12px; font-weight: 700; }
+  .permission-add-controls { display: flex; align-items: center; gap: 10px; }
+  .permission-add-controls select { min-width: 0; flex: 1; }
+  .permission-add-controls button { flex: 0 0 auto; }
+  @media (max-width: 600px) {
+    .permission-module > summary { align-items: flex-start; flex-wrap: wrap; }
+    .permission-summary-note { width: calc(100% - 28px); margin-left: 0; }
+    .permission-add-controls { align-items: stretch; flex-direction: column; }
+    .permission-add-controls button { width: 100%; }
+    .permission-account-row { align-items: flex-start; flex-direction: column; }
+  }
+
 </style>

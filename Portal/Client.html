@@ -719,8 +719,10 @@
     fecharMenuConta();
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     localStorage.removeItem(PORTAL_SESSION_KEY);
+    document.getElementById('appShell').hidden = true;
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('appShell').style.display = 'none';
+    document.getElementById('authShell').hidden = false;
     document.getElementById('authShell').classList.remove('hidden');
     document.getElementById('authShell').style.display = '';
     const albumView = document.getElementById('albumModuleView');

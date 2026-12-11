@@ -386,6 +386,7 @@
     adminPanel.classList.toggle('hidden', !isAdmin);
 
     if (isAdmin) {
+      abrirSecaoAdmin('usuarios');
       carregarUsuariosAdmin();
       carregarConvitesAdmin();
       carregarAcessosAlbumAdmin();
@@ -403,6 +404,22 @@
         adminNotice.classList.add('hidden');
       }
     }
+  }
+
+  function abrirSecaoAdmin(secao) {
+    if (!portalSessaoEhAdmin) return;
+    const permitidas = ['usuarios', 'convites', 'horarios', 'permissoes'];
+    if (!permitidas.includes(secao)) return;
+    document.querySelectorAll('.admin-tab').forEach(function(tab) {
+      const ativa = tab.dataset.adminSection === secao;
+      tab.classList.toggle('active', ativa);
+      tab.setAttribute('aria-selected', ativa ? 'true' : 'false');
+    });
+    permitidas.forEach(function(nome) {
+      const id = 'adminSection' + nome.charAt(0).toUpperCase() + nome.slice(1);
+      const painel = document.getElementById(id);
+      if (painel) painel.classList.toggle('hidden', nome !== secao);
+    });
   }
 
   function alternarBarraLateral() {

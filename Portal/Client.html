@@ -208,6 +208,9 @@
     const button = document.querySelector('#inviteCodeBox button.primary-button');
     const restaurar = marcarBotaoOcupado(button, 'Confirmando cadastro…');
     const code = document.getElementById('inviteCode').value;
+    let deviceId;
+    try { deviceId = obterIdDispositivo(); }
+    catch (error) { restaurar(); mostrarMensagem(mensagemErro(error)); return; }
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.token || !result.deviceCredential) {
@@ -223,7 +226,7 @@
         iniciarSessaoPortal(result, restaurar, aviso);
       })
       .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
-      .portalConfirmarCadastro(emailCadastroAtual, code, obterIdDispositivo());
+      .portalConfirmarCadastro(emailCadastroAtual, code, deviceId);
   }
 
   function obterIdDispositivo() {
@@ -342,6 +345,9 @@
     const button = document.querySelector('#loginCodeBox button.primary-button');
     const restaurar = marcarBotaoOcupado(button, 'Autorizando dispositivo…');
     const code = document.getElementById('loginCode').value;
+    let deviceId;
+    try { deviceId = obterIdDispositivo(); }
+    catch (error) { restaurar(); mostrarMensagem(mensagemErro(error)); return; }
     google.script.run
       .withSuccessHandler(function(result) {
         if (!result || !result.token || !result.deviceCredential) {
@@ -356,7 +362,7 @@
         iniciarSessaoPortal(result, restaurar, aviso);
       })
       .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
-      .portalConfirmarLogin(emailLoginAtual, code, obterIdDispositivo());
+      .portalConfirmarLogin(emailLoginAtual, code, deviceId);
   }
 
   function abrirArea(result) {

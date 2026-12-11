@@ -353,6 +353,14 @@
 
   .album-admin-list { margin-top: 42px; }
   .album-admin-list h3 { margin: 0 0 8px; color: var(--olive-dark); font: 500 25px Georgia, "Times New Roman", serif; }
+  .admin-tabs { display:flex; align-items:stretch; gap:6px; margin:24px 0 26px; padding:5px; overflow-x:auto; overscroll-behavior-x:contain; border:1px solid var(--line); border-radius:11px; background:#eeece4; scrollbar-width:thin; }
+  .admin-tab { flex:0 0 auto; min-height:42px; padding:10px 17px; border:0; border-radius:8px; background:transparent; color:#62685b; font-size:13px; font-weight:700; white-space:nowrap; transition:background .15s ease,color .15s ease,box-shadow .15s ease; }
+  .admin-tab:hover { background:rgba(255,255,255,.65); color:var(--olive-dark); }
+  .admin-tab.active { background:var(--white); color:var(--olive-dark); box-shadow:0 1px 4px rgba(39,43,37,.10); }
+  .admin-section-panel { min-width:0; animation:adminPanelIn .18s ease; }
+  .admin-section-panel.hidden { display:none !important; }
+  @keyframes adminPanelIn { from { opacity:.65; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+  #adminNotice { margin:0 0 20px; }
   /* Navegação modular do Portal Lumen */
   .app-header { position: relative; z-index: 60; }
   .app-workspace { display: flex; min-height: calc(100vh - 74px); }

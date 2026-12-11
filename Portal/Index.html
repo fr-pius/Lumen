@@ -234,6 +234,7 @@
   <script>
     // Valor recebido por doGet(e), preservado mesmo se o Google redirecionar a página.
     window.PORTAL_CONVITE_INICIAL = <?!= JSON.stringify(conviteInicial || '') ?>;
+    window.PORTAL_DIAGNOSTICO_INICIAL = <?!= JSON.stringify(diagnosticoInicial || '') ?>;
   </script>
   <?!= include('Client'); ?>
   <?!= include('AlbumClient'); ?>

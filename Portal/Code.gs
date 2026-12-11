@@ -29,6 +29,7 @@ function doGet(e) {
   const template = HtmlService.createTemplateFromFile('Index');
   // Captura o convite no servidor, antes de qualquer redirecionamento do Web App.
   template.conviteInicial = e && e.parameter ? String(e.parameter.convite || '') : '';
+  template.diagnosticoInicial = e && e.parameter ? String(e.parameter.diagnostico || '') : '';
   return template.evaluate()
     .setTitle(PORTAL_CONFIG.APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')

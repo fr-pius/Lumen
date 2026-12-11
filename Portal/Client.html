@@ -215,49 +215,81 @@
           mostrarMensagem('O cadastro foi confirmado, mas não foi possível iniciar sua sessão. Entre com seu e-mail na tela inicial.');
           return;
         }
-        guardarCredencialDispositivo(emailCadastroAtual, result.deviceCredential);
+        const credencialSalva = guardarCredencialDispositivo(emailCadastroAtual, result.deviceCredential);
         conviteAtual = '';
-        iniciarSessaoPortal(result, restaurar);
+        const aviso = credencialSalva
+          ? ''
+          : 'O cadastro foi concluído, mas o Brave não confirmou a gravação da autorização permanente neste navegador. O próximo acesso poderá exigir novo código por e-mail.';
+        iniciarSessaoPortal(result, restaurar, aviso);
       })
       .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarCadastro(emailCadastroAtual, code, obterIdDispositivo());
   }
 
   function obterIdDispositivo() {
-    let id = localStorage.getItem('portalLumen.deviceId');
+    let id = '';
+    try { id = String(localStorage.getItem('portalLumen.deviceId') || '').trim(); }
+    catch (error) { throw new Error('O navegador bloqueou o armazenamento local do Portal. Autorize o armazenamento do site no Brave e tente novamente.'); }
     if (!id) {
       id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('lumen-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
-      localStorage.setItem('portalLumen.deviceId', id);
+      try {
+        localStorage.setItem('portalLumen.deviceId', id);
+        if (localStorage.getItem('portalLumen.deviceId') !== id) throw new Error('Falha ao confirmar a gravação.');
+      } catch (error) {
+        throw new Error('Não foi possível salvar a identificação deste navegador. Verifique a permissão de armazenamento do site no Brave antes de autorizar o dispositivo.');
+      }
     }
     return id;
   }
 
   function obterCredenciaisDispositivos() {
-    try { return JSON.parse(localStorage.getItem('portalLumen.deviceCredentials') || '{}'); }
-    catch (e) { return {}; }
+    try {
+      const parsed = JSON.parse(localStorage.getItem('portalLumen.deviceCredentials') || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) { return {}; }
   }
 
   function guardarCredencialDispositivo(email, credential) {
     const address = String(email || '').trim().toLowerCase();
-    if (!address || !credential) return;
-    const credentials = obterCredenciaisDispositivos();
-    credentials[address] = credential;
-    localStorage.setItem('portalLumen.deviceCredentials', JSON.stringify(credentials));
-    localStorage.setItem('portalLumen.lastEmail', address);
+    if (!address || !credential) return false;
+    try {
+      const credentials = obterCredenciaisDispositivos();
+      credentials[address] = credential;
+      localStorage.setItem('portalLumen.deviceCredentials', JSON.stringify(credentials));
+      localStorage.setItem('portalLumen.lastEmail', address);
+      const saved = JSON.parse(localStorage.getItem('portalLumen.deviceCredentials') || '{}');
+      return saved[address] === credential &&
+        String(localStorage.getItem('portalLumen.lastEmail') || '').trim().toLowerCase() === address &&
+        Boolean(localStorage.getItem('portalLumen.deviceId'));
+    } catch (error) {
+      return false;
+    }
   }
 
-  function iniciarSessaoPortal(result, restaurarBotao) {
+  function iniciarSessaoPortal(result, restaurarBotao, avisoArmazenamento) {
     if (!result || !result.token) {
       if (restaurarBotao) restaurarBotao();
       mostrarMensagem('Não foi possível iniciar a sessão.');
       return;
     }
-    localStorage.setItem(PORTAL_SESSION_KEY, result.token);
+    try {
+      localStorage.setItem(PORTAL_SESSION_KEY, result.token);
+      if (localStorage.getItem(PORTAL_SESSION_KEY) !== result.token) throw new Error('Falha ao confirmar a sessão local.');
+    } catch (error) {
+      if (restaurarBotao) restaurarBotao();
+      mostrarMensagem('O navegador não permitiu salvar a sessão. Verifique a permissão de armazenamento do Portal no Brave e entre novamente.');
+      return;
+    }
     google.script.run
       .withSuccessHandler(function(home) {
         if (restaurarBotao) restaurarBotao();
-        if (home && home.autenticado) abrirArea(home);
-        else { localStorage.removeItem(PORTAL_SESSION_KEY); mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.'); }
+        if (home && home.autenticado) {
+          abrirArea(home);
+          if (avisoArmazenamento) document.getElementById('appMessage').textContent = avisoArmazenamento;
+        } else {
+          localStorage.removeItem(PORTAL_SESSION_KEY);
+          mostrarMensagem('Sua sessão não pôde ser validada. Tente novamente.');
+        }
       })
       .withFailureHandler(function(error) {
         if (restaurarBotao) restaurarBotao();
@@ -317,8 +349,11 @@
           mostrarMensagem('Não foi possível autorizar este dispositivo. Tente novamente.');
           return;
         }
-        guardarCredencialDispositivo(emailLoginAtual, result.deviceCredential);
-        iniciarSessaoPortal(result, restaurar);
+        const credencialSalva = guardarCredencialDispositivo(emailLoginAtual, result.deviceCredential);
+        const aviso = credencialSalva
+          ? ''
+          : 'A sessão foi iniciada, mas o Brave não confirmou a gravação da autorização permanente neste navegador. O acesso poderá voltar a exigir código por e-mail.';
+        iniciarSessaoPortal(result, restaurar, aviso);
       })
       .withFailureHandler(function(error) { restaurar(); mostrarMensagem(mensagemErro(error)); })
       .portalConfirmarLogin(emailLoginAtual, code, obterIdDispositivo());

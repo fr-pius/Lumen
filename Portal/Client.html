@@ -14,11 +14,60 @@
 
   function iniciarPortal() {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('diagnostico') === 'dispositivo') {
+      exibirDiagnosticoDispositivo();
+      return;
+    }
     conviteAtual = params.get('convite') || window.PORTAL_CONVITE_INICIAL || '';
     verificarSessaoSalva(function(autenticado) {
       if (autenticado) { removerConviteDaUrl(); return; }
       if (conviteAtual) validarEExibirConvite();
     });
+  }
+
+  // Diagnóstico temporário e somente local: não exibe nem transmite credenciais.
+  function exibirDiagnosticoDispositivo() {
+    const email = 'hospedaria@mosteirodasantacruz.org.br';
+    const id = localStorage.getItem('portalLumen.deviceId') || '';
+    const credentials = obterCredenciaisDispositivos();
+    const credential = credentials[email] || '';
+    const lastEmail = String(localStorage.getItem('portalLumen.lastEmail') || '').trim().toLowerCase();
+    const autorizadoId = '0fd7593c-93f4-4af2-b39a-85b221dfb9aa';
+
+    const panel = document.createElement('main');
+    panel.style.cssText = 'max-width:620px;margin:32px auto;padding:24px;font:16px/1.5 Arial,sans-serif;color:#243044;background:#fff;border:1px solid #d9e0e8;border-radius:14px;';
+    const title = document.createElement('h2');
+    title.textContent = 'Diagnóstico do dispositivo';
+    panel.appendChild(title);
+
+    const intro = document.createElement('p');
+    intro.textContent = 'Esta verificação é feita somente neste navegador. Nenhum identificador ou credencial será exibido ou enviado.';
+    panel.appendChild(intro);
+
+    const rows = [
+      ['ID do dispositivo salvo', id ? 'Sim' : 'Não'],
+      ['ID corresponde à autorização ativa da planilha', id ? (id === autorizadoId ? 'Sim' : 'Não') : 'Não foi encontrado'],
+      ['Credencial da hospedaria salva', credential ? 'Sim' : 'Não'],
+      ['Formato da credencial', credential ? (credential.length >= 40 && credential.length <= 200 ? 'Tamanho esperado' : 'Tamanho inesperado') : 'Ausente'],
+      ['Último e-mail utilizado', lastEmail || 'Não registrado'],
+      ['Conta da hospedaria é o último e-mail', lastEmail === email ? 'Sim' : 'Não']
+    ];
+    const list = document.createElement('dl');
+    list.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;';
+    rows.forEach(function(item) {
+      const dt = document.createElement('dt');
+      dt.textContent = item[0];
+      const dd = document.createElement('dd');
+      dd.style.cssText = 'margin:0;font-weight:600;text-align:right;';
+      dd.textContent = item[1];
+      list.append(dt, dd);
+    });
+    panel.appendChild(list);
+
+    const note = document.createElement('p');
+    note.textContent = 'Envie uma captura desta tela ou transcreva os resultados. Não envie hashes, tokens ou credenciais.';
+    panel.appendChild(note);
+    document.body.replaceChildren(panel);
   }
 
   function removerConviteDaUrl() {

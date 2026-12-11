@@ -150,10 +150,20 @@
     <section id="adminModuleView" class="hidden">
     <section id="adminPanel" class="app-content hidden">
       <p class="eyebrow dark">Administração</p>
-      <h2>Usuários cadastrados</h2>
-      <p class="form-intro">Consulte os membros cadastrados e suspenda ou reative o acesso quando necessário. A suspensão encerra sessões e revoga dispositivos autorizados, sem apagar o cadastro nem o histórico.</p>
-      <div id="adminUserList" class="invite-list"></div>
-      <div class="account-menu-divider"></div>
+      <nav class="admin-tabs" aria-label="Seções da administração">
+        <button class="admin-tab active" type="button" data-admin-section="usuarios" aria-controls="adminSectionUsuarios" aria-selected="true" onclick="abrirSecaoAdmin('usuarios')">Usuários</button>
+        <button class="admin-tab" type="button" data-admin-section="convites" aria-controls="adminSectionConvites" aria-selected="false" onclick="abrirSecaoAdmin('convites')">Convites</button>
+        <button class="admin-tab" type="button" data-admin-section="horarios" aria-controls="adminSectionHorarios" aria-selected="false" onclick="abrirSecaoAdmin('horarios')">Horários das Missas</button>
+        <button class="admin-tab" type="button" data-admin-section="permissoes" aria-controls="adminSectionPermissoes" aria-selected="false" onclick="abrirSecaoAdmin('permissoes')">Permissões</button>
+      </nav>
+      <div id="adminNotice" class="message hidden" role="status" aria-live="polite"></div>
+
+      <section id="adminSectionUsuarios" class="admin-section-panel">
+        <h2>Usuários cadastrados</h2>
+        <p class="form-intro">Consulte os membros cadastrados e suspenda ou reative o acesso quando necessário. A suspensão encerra sessões e revoga dispositivos autorizados, sem apagar o cadastro nem o histórico.</p>
+        <div id="adminUserList" class="invite-list"></div>
+      </section>
+      <section id="adminSectionConvites" class="admin-section-panel hidden">
       <h2>Convites da comunidade</h2>
       <p class="form-intro">Gere convites pessoais para fiéis conhecidos. O link será enviado ao e-mail informado e expirará no prazo escolhido.</p>
       <form id="inviteAdminForm" onsubmit="criarConviteAdmin(event)">
@@ -163,8 +173,9 @@
         <select id="adminInviteHours"><option value="24">24 horas</option><option value="72" selected>3 dias</option><option value="168">7 dias</option></select>
         <button class="primary-button" type="submit">Gerar e enviar convite</button>
       </form>
-      <div id="adminNotice" class="message hidden" role="status" aria-live="polite"></div>
       <div id="adminInviteList" class="invite-list"></div>
+      </section>
+      <section id="adminSectionHorarios" class="admin-section-panel hidden">
       <section class="schedule-admin-section">
         <h2>Programação das Missas</h2>
         <p class="form-intro">Cadastre e altere celebrações da semana. As mudanças ficam disponíveis imediatamente para os fiéis.</p>
@@ -186,6 +197,8 @@
         </form>
         <div id="adminScheduleList" class="schedule-week-list"><p class="schedule-muted">Carregando semana…</p></div>
       </section>
+      </section>
+      <section id="adminSectionPermissoes" class="admin-section-panel hidden">
       <section class="permission-manager" aria-labelledby="permissionManagerTitle">
         <h2 id="permissionManagerTitle">Gerenciamento de permissões</h2>
         <p class="form-intro">Selecione um módulo para consultar e administrar as contas autorizadas. Somente participantes ativos podem receber permissões.</p>
@@ -209,6 +222,7 @@
             </div>
           </div>
         </details>
+      </section>
       </section>
     </section>
     </section>

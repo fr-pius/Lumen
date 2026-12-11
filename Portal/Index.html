@@ -6,6 +6,10 @@
   <title>Lumen: o Portal da Paróquia</title>
   <?!= include('Styles'); ?>
   <?!= include('AlbumStyles'); ?>
+  <style>
+    /* Regra final: telas principais nunca aparecem simultaneamente. */
+    #authShell[hidden], #appShell[hidden] { display: none !important; }
+  </style>
 </head>
 <body>
   <main id="authShell" class="page-shell">
@@ -74,7 +78,7 @@
     </section>
   </main>
 
-  <main id="appShell" class="app-shell hidden">
+  <main id="appShell" class="app-shell hidden" hidden>
     <header class="app-header">
       <div class="app-brand"><?!= include('Logo'); ?><span>Lumen</span></div>
       <div class="account-menu-wrap">

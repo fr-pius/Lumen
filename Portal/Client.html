@@ -365,8 +365,12 @@
   }
 
   function abrirArea(result) {
-    document.getElementById('authShell').classList.add('hidden');
-    document.getElementById('appShell').classList.remove('hidden');
+    const authShell = document.getElementById('authShell');
+    const appShell = document.getElementById('appShell');
+    authShell.classList.add('hidden');
+    authShell.style.display = 'none';
+    appShell.classList.remove('hidden');
+    appShell.style.display = '';
     const nome = result.usuario && result.usuario.nome ? result.usuario.nome : 'membro da comunidade';
     document.getElementById('appGreeting').textContent = 'Bem-vindo, ' + nome;
     document.getElementById('appMessage').textContent = result.mensagem || 'Sua sessão está ativa.';
@@ -538,7 +542,9 @@
     const currentToken = localStorage.getItem(PORTAL_SESSION_KEY);
     localStorage.removeItem(PORTAL_SESSION_KEY);
     document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('appShell').style.display = 'none';
     document.getElementById('authShell').classList.remove('hidden');
+    document.getElementById('authShell').style.display = '';
     const albumView = document.getElementById('albumModuleView');
     if (albumView) albumView.classList.add('hidden');
     const home = document.getElementById('portalHomeContent');
@@ -710,7 +716,9 @@
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     localStorage.removeItem(PORTAL_SESSION_KEY);
     document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('appShell').style.display = 'none';
     document.getElementById('authShell').classList.remove('hidden');
+    document.getElementById('authShell').style.display = '';
     const albumView = document.getElementById('albumModuleView');
     if (albumView) albumView.classList.add('hidden');
     const home = document.getElementById('portalHomeContent');

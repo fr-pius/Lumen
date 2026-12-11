@@ -32,7 +32,6 @@
     const credentials = obterCredenciaisDispositivos();
     const credential = credentials[email] || '';
     const lastEmail = String(localStorage.getItem('portalLumen.lastEmail') || '').trim().toLowerCase();
-    const autorizadoId = '0fd7593c-93f4-4af2-b39a-85b221dfb9aa';
 
     const panel = document.createElement('main');
     panel.style.cssText = 'max-width:620px;margin:32px auto;padding:24px;font:16px/1.5 Arial,sans-serif;color:#243044;background:#fff;border:1px solid #d9e0e8;border-radius:14px;';
@@ -46,7 +45,7 @@
 
     const rows = [
       ['ID do dispositivo salvo', id ? 'Sim' : 'Não'],
-      ['ID corresponde à autorização ativa da planilha', id ? (id === autorizadoId ? 'Sim' : 'Não') : 'Não foi encontrado'],
+      ['Formato do ID salvo', id ? (/^[a-zA-Z0-9-]{20,80}$/.test(id) ? 'Válido' : 'Formato inesperado') : 'Ausente'],
       ['Credencial da hospedaria salva', credential ? 'Sim' : 'Não'],
       ['Formato da credencial', credential ? (credential.length >= 40 && credential.length <= 200 ? 'Tamanho esperado' : 'Tamanho inesperado') : 'Ausente'],
       ['Último e-mail utilizado', lastEmail || 'Não registrado'],

@@ -303,55 +303,94 @@
   function carregarAcessosAlbumAdmin() {
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const container = document.getElementById('albumAdminList');
-    if (!container) return;
+    const select = document.getElementById('albumAdminAddSelect');
+    const addButton = document.getElementById('albumAdminAddButton');
+    if (!container || !select || !addButton) return;
+
+    container.textContent = 'Consultando permissões…';
+    select.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Selecione uma conta ativa sem autorização';
+    select.appendChild(placeholder);
+    addButton.disabled = true;
 
     google.script.run
       .withSuccessHandler(function(items) {
         container.replaceChildren();
-        if (!items || !items.length) {
+        const authorized = (items || []).filter(function(item) {
+          return item.administrador || item.autorizado;
+        });
+        const available = (items || []).filter(function(item) {
+          return !item.administrador && !item.autorizado;
+        });
+
+        if (!authorized.length) {
           const empty = document.createElement('p');
-          empty.textContent = 'Ainda não há participantes ativos.';
+          empty.className = 'schedule-muted';
+          empty.textContent = 'Nenhuma conta possui autorização registrada para este módulo.';
           container.appendChild(empty);
-          return;
+        } else {
+          authorized.forEach(function(item) {
+            const row = document.createElement('div');
+            row.className = 'album-admin-row permission-account-row';
+            const info = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = item.nome || 'Participante';
+            const email = document.createElement('small');
+            email.textContent = item.email;
+            const state = document.createElement('small');
+            state.textContent = item.administrador
+              ? 'Administrador principal — acesso permanente'
+              : 'Acesso autorizado ao Álbum';
+            info.append(name, email, state);
+            row.appendChild(info);
+
+            if (!item.administrador) {
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'logout-button';
+              button.textContent = 'Revogar acesso';
+              button.addEventListener('click', function() {
+                alterarAcessoAlbum(item.email, false, button);
+              });
+              row.appendChild(button);
+            }
+            container.appendChild(row);
+          });
         }
 
-        items.forEach(function(item) {
-          const row = document.createElement('div');
-          row.className = 'album-admin-row';
-
-          const info = document.createElement('div');
-          const name = document.createElement('strong');
-          name.textContent = item.nome || 'Participante';
-          const email = document.createElement('small');
-          email.textContent = item.email;
-          const state = document.createElement('small');
-          state.textContent = item.administrador
-            ? 'Administrador — acesso permanente'
-            : (item.autorizado ? 'Acesso ao Álbum liberado' : 'Sem autorização para o Álbum');
-          info.append(name, email, state);
-          row.appendChild(info);
-
-          if (!item.administrador) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'logout-button';
-            button.textContent = item.autorizado ? 'Revogar acesso' : 'Autorizar';
-            button.addEventListener('click', function() {
-              alterarAcessoAlbum(item.email, !item.autorizado, button);
-            });
-            row.appendChild(button);
-          }
-          container.appendChild(row);
+        available.forEach(function(item) {
+          const option = document.createElement('option');
+          option.value = item.email;
+          option.textContent = (item.nome || 'Participante') + ' — ' + item.email;
+          select.appendChild(option);
         });
+
+        if (!available.length) placeholder.textContent = 'Todos os participantes ativos já têm acesso';
+        addButton.disabled = available.length === 0;
       })
       .withFailureHandler(function(error) {
         container.textContent = mensagemErro(error);
+        placeholder.textContent = 'Não foi possível consultar as contas';
+        addButton.disabled = true;
       })
       .albumAdminListarAcessos(token);
   }
 
+  function concederAcessoAlbumSelecionado() {
+    const select = document.getElementById('albumAdminAddSelect');
+    const button = document.getElementById('albumAdminAddButton');
+    const email = select ? select.value : '';
+    if (!email) {
+      mostrarAdminMensagem('Selecione uma conta ativa para conceder acesso.');
+      return;
+    }
+    alterarAcessoAlbum(email, true, button);
+  }
+
   function alterarAcessoAlbum(email, permitido, button) {
-    const restaurar = marcarBotaoOcupado(button, permitido ? 'Autorizando…' : 'Revogando…');
+    const restaurar = marcarBotaoOcupado(button, permitido ? 'Concedendo…' : 'Revogando…');
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     google.script.run
       .withSuccessHandler(function(result) {

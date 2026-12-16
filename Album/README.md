@@ -66,14 +66,17 @@ A publicação atualiza modelos por ID e jamais apaga ou sobrescreve conquistas 
 
 Preparação já registrada no repositório:
 1. A configuração do Portal cria as abas `Figurinhas` e `Conquistas`.
-2. A sessão validada do Portal passa a disponibilizar o ID permanente do usuário.
-3. `AlbumData.gs` contém a camada inicial de leitura/escrita de modelos e conquistas, validação de referências de imagens no Drive e preservação das conquistas durante atualizações de modelos.
+2. A sessão validada do Portal disponibiliza o ID permanente do usuário.
+3. `AlbumData.gs` contém a camada de leitura/escrita de modelos e conquistas, validação das imagens no Drive e preservação das conquistas durante atualizações.
+4. O M9 gera o ZIP leve `BMM-album-publication`, com textos fixos, referências do Drive/GitHub e configuração do modelo.
+5. A interface administrativa do Álbum já lê esse ZIP e chama a camada de publicação de modelos.
 
 Ainda pendente:
 1. Extrair o núcleo de renderização do M9 para um arquivo compartilhado e fazer o editor utilizá-lo.
-2. Acrescentar ao M9 os campos de referência à imagem no Drive e a publicação ZIP leve `BMM-album-publication`.
-3. Substituir a interface antiga do Álbum pela consulta a Figurinhas/Conquistas e renderização compartilhada.
-4. Testar a integração no Apps Script real.
+2. Extrair o núcleo de renderização do M9 para um arquivo compartilhado, mantendo o M9 usando esse mesmo arquivo.
+3. Substituir o catálogo antigo pela consulta a `Figurinhas`/`Conquistas` e renderização personalizada compartilhada.
+4. Conectar a atribuição de conquistas à interface administrativa.
+5. Testar a integração no Apps Script real.
 
 ## Migração
 

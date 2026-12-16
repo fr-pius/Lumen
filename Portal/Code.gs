@@ -22,7 +22,8 @@ const PORTAL_HEADERS = {
   'Convites': ['Hash do convite','E-mail convidado','Criado por','Criado em','Expira em','Utilizado em','Revogado em'],
   'Sessões': ['Hash da sessão','E-mail','Criada em','Expira em','Revogada em'],
   'Dispositivos': ['E-mail','ID do dispositivo','Hash da credencial','Autorizado em','Último acesso','Revogado em','Identificação amigável','Expira em'],
-  'Álbum': ['ID','Versão','Deck','Nome','Número','Título','Explicação','Breve descrição','Largura (cm)','Resolução (DPI)','PNG Drive ID','Projeto Drive ID','Ilustração Drive ID','Moldura Drive ID','Pasta Drive ID','Estado','Publicado por','Publicado em']
+  'Figurinhas': ['ID','Nome','Número','Pasta do Drive ID','Imagem','Moldura GitHub','Título','Explicação','Breve descrição','Canto esquerdo','Canto direito','Dimensão (cm)','Cor de fundo','Ajuste automático','Layout JSON','Estado','Atualizado por','Atualizado em'],
+  'Conquistas': ['ID do usuário','ID da figurinha','Nome','Data','Conquistada em','Estado']
 };
 
 function doGet(e) {
@@ -828,7 +829,7 @@ function validarSessaoPortal_(token) {
     const users = ss.getSheetByName('Usuários');
     const userRow = localizarLinhaEmailPortal_(users, r[1]);
     if (!userRow || !usuarioAtivoPortal_(users, userRow)) return null;
-    return { email: r[1], nome: String(users.getRange(userRow, 2).getValue() || '') };
+    return { id: String(users.getRange(userRow, 1).getValue() || ''), email: r[1], nome: String(users.getRange(userRow, 2).getValue() || '') };
   }
   return null;
 }

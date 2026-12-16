@@ -45,13 +45,13 @@
         <button class="logout-button" type="button" onclick="albumFecharFigurinha()">Fechar</button>
       </div>
       <div id="albumPrintArea" class="album-print-area">
-        <img id="albumStickerImage" alt="Figurinha publicada pelo M9">
+        <div id="albumRendererMount" class="album-renderer-mount" aria-label="Figurinha personalizada"></div>
       </div>
       <div class="album-sticker-actions">
-        <button class="primary-button" type="button" onclick="albumBaixarFigurinha()">Baixar PNG original</button>
+        <button class="primary-button" type="button" onclick="albumBaixarFigurinha()">Baixar PNG</button>
         <button class="logout-button" type="button" onclick="albumImprimirFigurinha()">Imprimir / salvar em PDF</button>
       </div>
-      <p class="album-module-note">A visualização personalizada será produzida pelo núcleo de renderização compartilhado com o M9, usando os dados do modelo e a conquista do participante.</p>
+      <p class="album-module-note">A figurinha é montada no navegador pelo mesmo núcleo de renderização utilizado pelo M9. A imagem-base vem do Drive; a moldura e os recursos visuais vêm do GitHub.</p>
     </section>
   </div>
 </section>

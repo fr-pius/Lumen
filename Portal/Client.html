@@ -160,7 +160,11 @@
         if (result && result.autenticado) { abrirArea(result); done(true); return; }
         localStorage.removeItem(PORTAL_SESSION_KEY);
         restaurarDispositivoSalvo(done);
-      }).withFailureHandler(function() { done(false); }).portalObterInicio(token);
+      }).withFailureHandler(function() {
+        // Uma falha de comunicação ao validar a sessão não invalida a autorização
+        // persistente do dispositivo. Tenta recuperar uma sessão nova por ela.
+        restaurarDispositivoSalvo(done);
+      }).portalObterInicio(token);
       return;
     }
     restaurarDispositivoSalvo(done);
@@ -319,7 +323,10 @@
           restaurar();
           solicitarCodigoEmail();
         })
-        .withFailureHandler(function() { restaurar(); solicitarCodigoEmail(); })
+        .withFailureHandler(function(error) {
+          restaurar();
+          mostrarMensagem('Não foi possível consultar a autorização deste dispositivo por uma falha de comunicação. Nenhum novo código foi solicitado. Verifique a conexão e tente entrar novamente.');
+        })
         .portalEntrarDispositivo(emailLoginAtual, obterIdDispositivo(), credential);
       return;
     }

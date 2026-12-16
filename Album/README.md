@@ -72,7 +72,7 @@ Preparação já registrada no repositório:
 5. A interface administrativa do Álbum já lê esse ZIP e chama a camada de publicação de modelos.
 
 Ainda pendente:
-1. Extrair o núcleo de renderização do M9 para um arquivo compartilhado e fazer o editor utilizá-lo.
+1. Núcleo de renderização compartilhado criado em `BMM/M9Renderer.js`; o M9 já delega a geometria, o ajuste automático de fonte e os perfis de moldura a esse núcleo.
 2. Extrair o núcleo de renderização do M9 para um arquivo compartilhado, mantendo o M9 usando esse mesmo arquivo.
 3. Substituir o catálogo antigo pela consulta a `Figurinhas`/`Conquistas` e renderização personalizada compartilhada.
 4. Conectar a atribuição de conquistas à interface administrativa.

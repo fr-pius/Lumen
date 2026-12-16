@@ -1,0 +1,150 @@
+<script>
+(function(root) {
+  'use strict';
+
+  const DEFAULTS = {
+    vNumber:{x:14.5,y:7.7,w:22,h:5,angle:0},
+    vTitle:{x:50,y:76.2,w:60,h:5,angle:0},
+    vDescription:{x:50,y:84.3,w:76,h:8,angle:0},
+    vBriefDescription:{x:50,y:93,w:76,h:4.5,angle:0},
+    vDate:{x:84.7,y:7.9,w:22,h:5,angle:0},
+    vChild:{x:50,y:5.8,w:52,h:3.5,angle:0},
+    vCornerLeft:{x:10.5,y:92.5,w:15.5,h:3.6,angle:45},
+    vCornerRight:{x:89.5,y:92.5,w:15.5,h:3.6,angle:-45}
+  };
+
+  function clamp(n,min,max) {
+    return Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
+  }
+
+  function frameProfile(source) {
+    const rare=/(?:^|\\/)rara\\.png(?:[?#].*)?$/i.test(String(source||''));
+    return rare ? {
+      vNumber:{x:14.5,y:8},vDate:{x:84.3,y:8.2},vTitle:{x:50,y:75.2},
+      vDescription:{x:50,y:83.8},vBriefDescription:{x:50,y:93.4}
+    } : {
+      vNumber:{x:14.5,y:7.7},vDate:{x:84.7,y:7.9},vTitle:{x:50,y:76.2},
+      vDescription:{x:50,y:84.3},vBriefDescription:{x:50,y:93}
+    };
+  }
+
+  function geometry(el,card,defaults) {
+    const d=defaults[el.id]||{};
+    return {
+      x:Number.isFinite(parseFloat(el.style.left))?parseFloat(el.style.left):d.x,
+      y:Number.isFinite(parseFloat(el.style.top))?parseFloat(el.style.top):d.y,
+      w:el.offsetWidth/card.clientWidth*100,
+      h:el.offsetHeight/card.clientHeight*100,
+      angle:Number.isFinite(parseFloat(el.dataset.angle))?parseFloat(el.dataset.angle):(d.angle||0),
+      align:'center'
+    };
+  }
+
+  function applyGeometry(el,g,card,defaults,fit) {
+    const d=defaults[el.id]||{};
+    const x=Number.isFinite(Number(g.x))?clamp(Number(g.x),0,100):d.x;
+    const y=Number.isFinite(Number(g.y))?clamp(Number(g.y),0,100):d.y;
+    const corner=['vCornerLeft','vCornerRight'].includes(el.id);
+    const w=corner?15.5:g.w, h=corner?3.6:g.h;
+    el.style.left=x+'%'; el.style.top=y+'%';
+    const angle=Number.isFinite(Number(g.angle))?Number(g.angle):(d.angle||0);
+    el.dataset.angle=String(angle);
+    el.style.transform='translate(-50%, -50%) rotate('+angle+'deg)';
+    el.style.width=w+'%'; el.style.height=h+'%';
+    el.style.right='auto'; el.style.bottom='auto';
+    (fit||fitFontToBox)(el,card);
+  }
+
+  function fitFontToBox(el,card,maxAutoFontCqw) {
+    if(!el||!card||!card.clientWidth||!el.offsetWidth||!el.offsetHeight)return;
+    const style=getComputedStyle(el),px=v=>parseFloat(v)||0;
+    const borderX=px(style.borderLeftWidth)+px(style.borderRightWidth);
+    const borderY=px(style.borderTopWidth)+px(style.borderBottomWidth);
+    const boxWidth=Math.max(1,el.offsetWidth-borderX);
+    const boxHeight=Math.max(1,el.offsetHeight-borderY);
+    const text=Array.from(el.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('');
+    const probe=document.createElement('div');
+    Object.assign(probe.style,{
+      position:'fixed',left:'-10000px',top:'0',width:boxWidth+'px',height:'auto',
+      minWidth:'0',maxWidth:'none',boxSizing:'border-box',margin:'0',border:'0',
+      display:'block',overflow:'visible',textAlign:'center',whiteSpace:'pre-wrap',
+      overflowWrap:'normal',wordBreak:'normal',hyphens:'none',
+      fontFamily:style.fontFamily,fontWeight:style.fontWeight,fontStyle:style.fontStyle,
+      letterSpacing:style.letterSpacing,textTransform:style.textTransform,
+      lineHeight:'1.1',padding:'0'
+    });
+    probe.textContent=text;document.body.appendChild(probe);
+    let low=1,high=Math.max(1,(maxAutoFontCqw||12)/100*card.clientWidth),best=1;
+    for(let i=0;i<24;i++){
+      const mid=(low+high)/2;probe.style.fontSize=mid+'px';
+      probe.style.padding=(card.clientWidth*.002)+'px '+(card.clientWidth*.0035)+'px';
+      const measured=probe.getBoundingClientRect();
+      if(measured.height<=boxHeight+.25&&probe.scrollWidth<=boxWidth+.25){best=mid;low=mid;}
+      else high=mid;
+    }
+    probe.remove();
+    el.style.fontSize=(best*.97)+'px';
+    el.style.padding=(card.clientWidth*.002)+'px '+(card.clientWidth*.0035)+'px';
+    el.style.display='grid';el.style.placeItems='center';el.style.textAlign='center';
+  }
+
+  function createCard(container,model) {
+    if(!container)throw new Error('Contêiner do renderizador não informado.');
+    const data=model||{},fields=data.fields||{},personal=data.personalizacao||{};
+    const card=document.createElement('div');
+    card.className='bmm-render-card';
+    const style=document.createElement('style');
+    style.textContent=`
+      .bmm-render-card{position:relative;isolation:isolate;overflow:hidden;flex:none;width:var(--bmm-card-w,7.5cm);height:var(--bmm-card-h,10.5cm);background:var(--bmm-frame-bg,transparent);container-type:inline-size}
+      .bmm-render-card:before{content:"";position:absolute;z-index:0;left:8%;top:8%;width:84%;height:84%;background:var(--bmm-frame-bg,transparent);pointer-events:none}
+      .bmm-render-art-window{position:absolute;z-index:1;left:10%;top:9%;width:80%;height:61.5%;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:var(--bmm-frame-bg,transparent)}
+      .bmm-render-art-window img{width:100%;height:100%;object-fit:contain;object-position:center}
+      .bmm-render-frame{position:absolute;z-index:5;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+      .bmm-render-txt{position:absolute;z-index:8;overflow:hidden;overflow-wrap:normal;padding:.20cqw .35cqw;color:#fff1c9;text-shadow:0 1px 3px #000;line-height:1.1;display:grid;place-items:center;text-align:center;white-space:pre-wrap;border:1px dashed transparent;box-sizing:border-box}
+      .bmm-render-number{font-size:3.2cqw;font-weight:800}
+      .bmm-render-date{font-size:2.6cqw;font-weight:750}
+      .bmm-render-title{font-size:4cqw;font-weight:800}
+      .bmm-render-description{font-size:2.65cqw}
+      .bmm-render-brief{font-family:Georgia,'Times New Roman',serif;font-size:2.15cqw;font-style:italic;font-weight:500}
+      .bmm-render-child{font-size:2.1cqw;font-weight:750}
+      .bmm-render-corner{font-size:2.4cqw;font-weight:750}
+    `;
+    const size=Number(data.cardSize||7.5);
+    if(![6.3,7.5,8,9].includes(size))throw new Error('Dimensão inválida no modelo.');
+    card.style.setProperty('--bmm-card-w',size+'cm');
+    card.style.setProperty('--bmm-card-h',(size*1.4)+'cm');
+    card.style.setProperty('--bmm-frame-bg',data.frameBg||'transparent');
+    const artWindow=document.createElement('div');artWindow.className='bmm-render-art-window';
+    const art=document.createElement('img');art.alt='Ilustração da figurinha';
+    art.src=data.imageDataUrl||data.imageUrl||'';artWindow.appendChild(art);card.appendChild(artWindow);
+    const specs=[
+      ['vNumber','number','number'],['vTitle','title','title'],
+      ['vDescription','description','description'],['vBriefDescription','briefDescription','brief'],
+      ['vDate','date','date'],['vChild','child','child'],
+      ['vCornerLeft','cornerLeft','corner'],['vCornerRight','cornerRight','corner']
+    ];
+    const defaults=JSON.parse(JSON.stringify(DEFAULTS));
+    Object.assign(defaults,frameProfile(data.frameUrl||''));
+    specs.forEach(([id,key,cls])=>{
+      const el=document.createElement('div');el.className='bmm-render-txt bmm-render-'+cls;el.dataset.field=key;el.id=id;
+      let value=fields[key]||'';
+      if(key==='child')value=personal.nome||'';
+      if(key==='date')value=personal.data||'';
+      el.textContent=String(value);card.appendChild(el);
+    });
+    const frame=document.createElement('img');frame.className='bmm-render-frame';frame.alt='Moldura';
+    frame.src=data.frameUrl||'';card.appendChild(frame);
+    container.replaceChildren(style,card);
+    const boxes=data.boxes||{};
+    specs.forEach(([id])=>{
+      const el=card.querySelector('#'+id);
+      const saved=boxes[id]||{};
+      applyGeometry(el,{...defaults[id],...saved},card,defaults,(node)=>fitFontToBox(node,card));
+    });
+    return {card,ready:Promise.all([art.complete?Promise.resolve():new Promise((res,rej)=>{art.onload=res;art.onerror=rej;}),frame.complete?Promise.resolve():new Promise((res,rej)=>{frame.onload=res;frame.onerror=rej;})])};
+  }
+
+  root.BMMCardRenderer={version:1,defaults:DEFAULTS,clamp,frameProfile,geometry,applyGeometry,fitFontToBox,createCard};
+})(typeof window!=='undefined'?window:this);
+
+</script>

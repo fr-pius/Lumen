@@ -110,7 +110,7 @@ function albumDataAdminPublicarModelos(token, payload) {
       if (![6.3, 7.5, 8, 9].includes(cardSize)) {
         throw new Error('Dimensão inválida no modelo ' + id + '.');
       }
-      if (frameUrl && !/^https:\\/\\/(raw\\.githubusercontent\\.com|github\\.com)\\//i.test(frameUrl)) {
+      if (frameUrl && !(frameUrl.indexOf('https://raw.githubusercontent.com/') === 0 || frameUrl.indexOf('https://github.com/') === 0)) {
         throw new Error('A moldura do modelo ' + id + ' precisa apontar para um recurso do GitHub.');
       }
 

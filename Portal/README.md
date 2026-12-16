@@ -35,7 +35,7 @@ O ID do usuário já existe na primeira coluna da aba Usuários e é retornado p
 
 A exportação ZIP completa do M9 continua como backup. A publicação usa um ZIP separado, contendo somente os dados do modelo necessários ao Álbum. Atualizar um modelo não altera a aba Conquistas.
 
-A implementação antiga baseada em PNGs individuais e catálogo na aba `Álbum` está em transição e não representa a arquitetura definitiva. A camada de dados nova está em `Album/AlbumData.gs`; ainda faltam a extração do renderizador compartilhado, o novo pacote de publicação do M9, a interface de consulta/renderização do Álbum e os testes no Apps Script.
+A implementação antiga baseada em PNGs individuais e catálogo na aba `Álbum` está em transição e não representa a arquitetura definitiva. A camada de dados nova está em `Album/AlbumData.gs`; o M9 já exporta o ZIP leve de modelos e o Portal já o importa para atualizar `Figurinhas`. Ainda faltam a extração do renderizador compartilhado, a ligação da interface à consulta de `Figurinhas`/`Conquistas` e os testes no Apps Script.
 
 ## Segurança
 

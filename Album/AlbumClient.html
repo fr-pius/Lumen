@@ -66,12 +66,9 @@
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const grid = document.getElementById('albumCatalogGrid');
     grid.textContent = 'Carregando catálogo…';
-    google.script.run
-      .withSuccessHandler(albumRenderizarCatalogo)
-      .withFailureHandler(function(error) {
-        grid.textContent = mensagemErro(error);
-      })
-      .albumListarFigurinhas(token);
+    google.script.run.withSuccessHandler(albumRenderizarCatalogo)
+      .withFailureHandler(function(error) { grid.textContent = mensagemErro(error); })
+      .albumDataListarFigurinhas(token);
   }
 
   function albumRenderizarCatalogo(items) {
@@ -80,32 +77,27 @@
     if (!items || !items.length) {
       const empty = document.createElement('p');
       empty.className = 'album-empty';
-      empty.textContent = 'Ainda não há figurinhas publicadas. A administração poderá enviá-las diretamente pelo pacote exportado no M9.';
+      empty.textContent = 'Ainda não há modelos publicados na aba Figurinhas.';
       grid.appendChild(empty);
       return;
     }
-
     items.forEach(function(item) {
       const card = document.createElement('article');
-      card.className = 'album-catalog-card';
-
+      card.className = 'album-catalog-card' + (item.conquistada ? '' : ' album-not-earned');
       const number = document.createElement('span');
       number.className = 'album-catalog-number';
       number.textContent = item.numero ? 'Nº ' + item.numero : 'Figurinha';
-
       const title = document.createElement('strong');
       title.textContent = item.titulo || item.nome || 'Sem título';
-
       const description = document.createElement('p');
-      description.textContent = item.explicacao || item.breveDescricao || item.deck || '';
-
+      description.textContent = item.explicacao || item.breveDescricao || '';
+      const state = document.createElement('small');
+      state.textContent = item.conquistada ? 'Conquistada' : 'Ainda não conquistada';
       const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'primary-button';
+      button.type = 'button'; button.className = 'primary-button';
       button.textContent = 'Visualizar';
       button.addEventListener('click', function() { albumAbrirFigurinha(item); });
-
-      card.append(number, title, description, button);
+      card.append(number,title,description,state,button);
       grid.appendChild(card);
     });
   }
@@ -113,54 +105,71 @@
   function albumAbrirFigurinha(item) {
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const status = document.getElementById('albumModuleStatus');
-    status.textContent = 'Carregando a figurinha…';
-    google.script.run
-      .withSuccessHandler(function(result) {
+    status.textContent = 'Consultando modelo, ilustração e personalização…';
+    google.script.run.withSuccessHandler(async function(result) {
+      try {
+        if (!window.BMMCardRenderer || typeof window.BMMCardRenderer.createCard !== 'function') {
+          throw new Error('O núcleo compartilhado do M9 não foi carregado no Portal.');
+        }
         albumImagemAtual = result;
-        document.getElementById('albumStickerTitle').textContent = result.titulo || result.nome || 'Figurinha';
+        document.getElementById('albumStickerTitle').textContent = result.fields.title || result.nome || 'Figurinha';
         document.getElementById('albumStickerDescription').textContent =
-          item.explicacao || item.breveDescricao || ('Deck: ' + (item.deck || ''));
-        const image = document.getElementById('albumStickerImage');
-        image.src = result.dataUrl;
-        const width = Number(result.larguraCm || 7.5);
-        image.style.width = width + 'cm';
-        image.style.height = (width * 1.4) + 'cm';
+          result.fields.description || result.fields.briefDescription || '';
+        const mount = document.getElementById('albumRendererMount');
+        const rendered = window.BMMCardRenderer.createCard(mount, result);
+        await rendered.ready;
         document.getElementById('albumStickerDetail').classList.remove('hidden');
-        status.textContent = 'Imagem original do M9 carregada.';
-      })
-      .withFailureHandler(function(error) {
-        status.textContent = mensagemErro(error);
-      })
-      .albumObterImagem(token, item.id);
+        status.textContent = result.conquistada
+          ? 'Figurinha personalizada carregada.'
+          : 'Modelo visualizado. Esta figurinha ainda não consta como conquistada.';
+      } catch (error) {
+        status.textContent = 'Não foi possível montar a figurinha: ' + mensagemErro(error);
+      }
+    }).withFailureHandler(function(error) {
+      status.textContent = mensagemErro(error);
+    }).albumDataObterFigurinha(token, item.id);
   }
 
   function albumFecharFigurinha() {
     const detail = document.getElementById('albumStickerDetail');
     if (detail) detail.classList.add('hidden');
-    const image = document.getElementById('albumStickerImage');
-    if (image) image.removeAttribute('src');
+    const mount = document.getElementById('albumRendererMount');
+    if (mount) mount.replaceChildren();
     albumImagemAtual = null;
   }
 
-  function albumBaixarFigurinha() {
-    if (!albumImagemAtual || !albumImagemAtual.dataUrl) return;
-    const link = document.createElement('a');
-    link.href = albumImagemAtual.dataUrl;
-    link.download = (albumImagemAtual.nome || 'figurinha') + '.png';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  async function albumBaixarFigurinha() {
+    const card = document.querySelector('#albumRendererMount .bmm-render-card');
+    const status = document.getElementById('albumModuleStatus');
+    if (!card) return;
+    if (!window.htmlToImage || typeof window.htmlToImage.toPng !== 'function') {
+      status.textContent = 'O componente de exportação PNG não está disponível.';
+      return;
+    }
+    try {
+      await document.fonts.ready;
+      const size = Number(albumImagemAtual && albumImagemAtual.cardSize || 7.5);
+      const pixelWidth = Math.round(size / 2.54 * 600);
+      const dataUrl = await window.htmlToImage.toPng(card, {
+        width: pixelWidth, height: Math.round(pixelWidth * 1.4),
+        pixelRatio: pixelWidth / card.getBoundingClientRect().width, cacheBust: true
+      });
+      const link = document.createElement('a');
+      link.href = dataUrl; link.download = (albumImagemAtual.nome || 'figurinha') + '.png';
+      document.body.appendChild(link); link.click(); link.remove();
+      status.textContent = 'PNG personalizado preparado.';
+    } catch (error) {
+      status.textContent = 'Não foi possível exportar o PNG: ' + mensagemErro(error);
+    }
   }
 
   async function albumImprimirFigurinha() {
-    const image = document.getElementById('albumStickerImage');
-    if (!image || !image.src) return;
-    try {
-      if (image.decode) await image.decode();
-      window.print();
-    } catch (error) {
+    const card = document.querySelector('#albumRendererMount .bmm-render-card');
+    if (!card) return;
+    try { await document.fonts.ready; window.print(); }
+    catch (error) {
       document.getElementById('albumModuleStatus').textContent =
-        'Não foi possível preparar a imagem para impressão: ' + mensagemErro(error);
+        'Não foi possível preparar a impressão: ' + mensagemErro(error);
     }
   }
 

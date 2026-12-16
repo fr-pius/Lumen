@@ -164,6 +164,68 @@
     }
   }
 
+  async function albumDataImportarPacoteSelecionado() {
+    const input = document.getElementById('albumModelPackageFile');
+    const file = input && input.files && input.files[0];
+    const status = document.getElementById('albumModuleStatus');
+    const button = document.querySelector('#albumAdminPublishPanel button');
+    if (!file) {
+      status.textContent = 'Selecione o ZIP de modelos exportado pelo M9.';
+      return;
+    }
+    if (!/\\.zip$/i.test(file.name)) {
+      status.textContent = 'O arquivo selecionado não é um ZIP.';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      status.textContent = 'O pacote de modelos ultrapassa o limite de 8 MB.';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Lendo o pacote leve do M9…';
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const entries = albumExtrairZipM9(bytes);
+      const decoder = new TextDecoder('utf-8');
+      if (!entries['indice.json']) throw new Error('O ZIP não contém indice.json.');
+      const index = JSON.parse(decoder.decode(entries['indice.json']));
+      if (index.formato !== 'BMM-album-publication' || Number(index.versao) !== 1) {
+        throw new Error('Este não é um pacote de publicação de modelos do Álbum.');
+      }
+      const paths = Object.keys(entries).filter(function(name) {
+        return /^figurinhas\\/[^/]+\\/modelo\\.json$/i.test(name);
+      });
+      if (!paths.length || paths.length > 200) {
+        throw new Error('O pacote não contém modelos válidos ou excede 200 modelos.');
+      }
+      const models = paths.map(function(name) {
+        return JSON.parse(decoder.decode(entries[name]));
+      });
+      status.textContent = 'Validando referências no Drive e atualizando a aba Figurinhas…';
+      const token = localStorage.getItem(PORTAL_SESSION_KEY);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          input.value = '';
+          status.textContent = (result.mensagem || 'Modelos atualizados.') +
+            ' A visualização personalizada será conectada ao renderizador compartilhado na próxima etapa.';
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          status.textContent = mensagemErro(error);
+        })
+        .albumDataAdminPublicarModelos(token, {
+          formato: 'BMM-album-publication',
+          versao: 1,
+          figurinhas: models
+        });
+    } catch (error) {
+      button.disabled = false;
+      status.textContent = 'Não foi possível importar o pacote: ' + mensagemErro(error);
+    }
+  }
+
   async function albumImportarPacoteSelecionado() {
     const input = document.getElementById('albumPackageFile');
     const file = input && input.files && input.files[0];

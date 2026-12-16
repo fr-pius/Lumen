@@ -7,18 +7,18 @@
   <div class="album-module-content">
     <p class="eyebrow dark">Coleção de conquistas</p>
     <h2 id="albumModuleTitle">Álbum</h2>
-    <p class="form-intro">As figurinhas são criadas no M9 e publicadas aqui com a imagem final original, o projeto editável e os recursos de origem.</p>
+    <p class="form-intro">O Álbum consulta os modelos e as conquistas na planilha e monta as figurinhas com o renderizador compartilhado do M9.</p>
 
     <div id="albumModuleStatus" class="message" role="status" aria-live="polite">
       Verificando sua autorização…
     </div>
 
     <section id="albumAdminPublishPanel" class="album-admin-publish hidden">
-      <h3>Publicar figurinha do M9</h3>
-      <p>Selecione o pacote ZIP individual exportado pelo botão “Exportar figurinha para o Álbum” no M9. O Portal arquivará os arquivos originais no Google Drive e atualizará o catálogo.</p>
-      <label for="albumPackageFile">Pacote de publicação (.zip)</label>
-      <input id="albumPackageFile" type="file" accept=".zip,application/zip">
-      <button class="primary-button" type="button" onclick="albumImportarPacoteSelecionado()">Importar para o Álbum</button>
+      <h3>Publicar modelos do M9</h3>
+      <p>Selecione o ZIP leve gerado por “Publicar modelo no Álbum”. Ele contém somente os dados do modelo e as referências à imagem do Drive e à moldura do GitHub; não contém imagens personalizadas nem conquistas.</p>
+      <label for="albumModelPackageFile">Pacote de modelos (.zip)</label>
+      <input id="albumModelPackageFile" type="file" accept=".zip,application/zip">
+      <button class="primary-button" type="button" onclick="albumDataImportarPacoteSelecionado()">Atualizar banco de modelos</button>
       <small>Somente a administração pode publicar ou atualizar figurinhas.</small>
     </section>
 
@@ -51,7 +51,7 @@
         <button class="primary-button" type="button" onclick="albumBaixarFigurinha()">Baixar PNG original</button>
         <button class="logout-button" type="button" onclick="albumImprimirFigurinha()">Imprimir / salvar em PDF</button>
       </div>
-      <p class="album-module-note">A imagem exibida é o PNG final exportado pelo próprio M9. O Álbum não redesenha textos, molduras ou ilustrações; assim, a aparência permanece idêntica à exportação original. O projeto JSON e as imagens-fonte ficam preservados no Drive.</p>
+      <p class="album-module-note">A visualização personalizada será produzida pelo núcleo de renderização compartilhado com o M9, usando os dados do modelo e a conquista do participante.</p>
     </section>
   </div>
 </section>

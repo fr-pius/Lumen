@@ -104,7 +104,7 @@ function albumDataAdminPublicarModelos(token, payload) {
         throw new Error('ID de figurinha inválido: ' + id);
       }
       if (!name || !folderId || !imageName || imageName.indexOf('/') !== -1 ||
-          imageName.indexOf('\\\\') !== -1) {
+          imageName.indexOf(String.fromCharCode(92)) !== -1) {
         throw new Error('O modelo ' + id + ' precisa de nome, pasta do Drive e nome de arquivo de imagem.');
       }
       if (![6.3, 7.5, 8, 9].includes(cardSize)) {

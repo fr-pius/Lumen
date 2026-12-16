@@ -1,69 +1,80 @@
 # Álbum — módulo do Portal Lumen
 
-O Álbum é uma funcionalidade interna do Portal Lumen. **Não é uma aplicação Apps Script independente.** No GitHub, seu código-fonte fica organizado nesta pasta `Album/`, separado dos arquivos gerais do Portal. Na sincronização para o Apps Script, os arquivos HTML e GS do módulo são criados no mesmo projeto do Portal, com seus nomes-base.
+O Álbum é uma funcionalidade interna do Portal Lumen, não uma aplicação Apps Script independente. Seu código-fonte permanece nesta pasta e é sincronizado para o mesmo projeto Apps Script do Portal, preservando os nomes-base dos arquivos.
+
+## Arquitetura de dados acordada
+
+A fonte de verdade é a planilha privada do Portal:
+
+### Aba `Figurinhas`
+
+Um registro por modelo, com ID permanente. Guarda os textos fixos, a dimensão, as configurações de composição necessárias ao renderizador compartilhado, o ID da pasta do Drive e o nome do arquivo da ilustração-base.
+
+Colunas atuais:
+- ID, Nome, Número;
+- Pasta do Drive ID, Imagem, Moldura GitHub;
+- Título, Explicação, Breve descrição, Canto esquerdo, Canto direito;
+- Dimensão (cm), Cor de fundo, Ajuste automático, Layout JSON;
+- Estado, Atualizado por, Atualizado em.
+
+A moldura é referenciada pelo GitHub; não é copiada para o Drive.
+
+### Aba `Conquistas`
+
+Um registro por combinação de usuário e figurinha:
+- ID do usuário;
+- ID da figurinha;
+- Nome;
+- Data;
+- Conquistada em;
+- Estado.
+
+O ID do usuário é o identificador já criado na aba **Usuários** do Portal. A chave lógica é `ID do usuário + ID da figurinha`. Atualizar um modelo nunca altera esta aba.
+
+## Armazenamento
+
+- **Google Sheets:** fonte de verdade dos modelos e conquistas.
+- **Google Drive:** uma imagem-base por modelo, localizada por ID da pasta e nome do arquivo registrados na aba Figurinhas.
+- **GitHub/BMM:** molduras, fontes e demais recursos compartilhados.
+- **M9:** editor e publicador dos modelos.
+- **Álbum:** consulta os modelos e as conquistas do usuário autenticado.
+
+## Renderização
+
+M9 e Álbum devem utilizar o mesmo núcleo de renderização, sem uma segunda implementação visual. O Álbum fornece ao renderizador os textos fixos do modelo, a ilustração do Drive e, quando houver conquista, o nome e a data da aba Conquistas.
+
+As posições, dimensões, inclinações e estilos não são cadastrados numa configuração independente do Álbum. Quando o modelo tiver caixas ajustáveis no M9, a configuração necessária deve acompanhar o próprio modelo publicado e ser interpretada pelo núcleo compartilhado.
+
+A extração do núcleo de renderização e sua ligação à interface do Álbum ainda são etapas pendentes. Até que isso esteja concluído, a interface antiga baseada em PNG não deve ser considerada a implementação definitiva.
+
+## Publicação e backup
+
+O M9 conservará a exportação ZIP completa de backup do projeto.
+
+A publicação no Álbum será um ZIP separado e leve, contendo somente os dados necessários para cadastrar/atualizar modelos: identificador permanente, textos fixos, referências do Drive/GitHub, dimensão e configurações do modelo necessárias ao renderizador. Não deve incluir PNG personalizado por criança, nem dados da aba Conquistas.
+
+A publicação atualiza modelos por ID e jamais apaga ou sobrescreve conquistas existentes.
 
 ## Autenticação e autorização
 
-- O participante entra uma única vez no Portal Lumen.
-- O Álbum reutiliza a sessão já validada pelo Portal; não solicita outro login, senha ou código.
-- A operação de acesso é `ALBUM_ACESSAR`, registrada na aba **Permissões** da planilha privada do Portal.
-- Sem autorização, o Álbum recusa o acesso.
-- O servidor verifica a sessão e a autorização em cada operação protegida.
-- O administrador principal do Portal possui acesso administrativo permanente.
-- Somente a administração pode publicar ou atualizar figurinhas no catálogo.
+- O Álbum reutiliza a sessão do Portal Lumen; não há login separado.
+- A operação protegida continua sendo `ALBUM_ACESSAR`.
+- Cada operação de leitura exige sessão válida e permissão.
+- Publicação de modelos e atribuição administrativa de conquistas são restritas à administração.
 
-## Criação e publicação pelo M9
+## Estado da implementação
 
-O **M9 é a ferramenta oficial de criação**. A figurinha é editada e salva em um deck no M9. Depois, o administrador seleciona o deck e a carta e utiliza o botão **Exportar figurinha para o Álbum (ZIP)**.
+Preparação já registrada no repositório:
+1. A configuração do Portal cria as abas `Figurinhas` e `Conquistas`.
+2. A sessão validada do Portal passa a disponibilizar o ID permanente do usuário.
+3. `AlbumData.gs` contém a camada inicial de leitura/escrita de modelos e conquistas, validação de referências de imagens no Drive e preservação das conquistas durante atualizações de modelos.
 
-O pacote individual contém:
-- `figurinha.png`: captura final produzida pelo próprio M9, em 600 DPI;
-- `projeto.json`: projeto editável no formato `BMM-card-layout`, com campos, dimensões e posições;
-- `recursos/ilustracao.*`: ilustração original;
-- `recursos/moldura.*`: moldura original, quando existente;
-- `indice.json`: catálogo do pacote.
+Ainda pendente:
+1. Extrair o núcleo de renderização do M9 para um arquivo compartilhado e fazer o editor utilizá-lo.
+2. Acrescentar ao M9 os campos de referência à imagem no Drive e a publicação ZIP leve `BMM-album-publication`.
+3. Substituir a interface antiga do Álbum pela consulta a Figurinhas/Conquistas e renderização compartilhada.
+4. Testar a integração no Apps Script real.
 
-No Portal, o administrador importa esse ZIP. O navegador lê o pacote e envia os arquivos ao Apps Script. O servidor valida o formato, guarda os arquivos no Google Drive privado e registra os metadados na aba **Álbum** da planilha.
+## Migração
 
-A publicação não exige compartilhar a sessão do Portal com o M9 nem expor credenciais. O envio é iniciado dentro do Portal autenticado e a operação de gravação é restrita à administração.
-
-## Fidelidade visual e armazenamento
-
-O PNG final exportado pelo M9 é a **imagem canônica** apresentada no Álbum. O Álbum não redesenha textos, fontes, molduras ou ilustrações; mostra exatamente os pixels produzidos pelo M9. A impressão e o download utilizam esse mesmo PNG.
-
-O projeto JSON e as imagens-fonte também são preservados no Drive, organizados por identificador e versão. Isso mantém a possibilidade de recuperar o projeto no M9, corrigir a figurinha e publicar uma nova versão. A planilha aponta para os arquivos correspondentes no Drive.
-
-- **Google Apps Script:** autenticação, autorização, importação e regras do Álbum.
-- **Google Sheets:** catálogo, metadados e, em etapa posterior, conquistas individuais.
-- **Google Drive:** PNG final, projeto JSON, ilustração e moldura originais.
-- **M9:** criação, edição e geração do pacote de publicação.
-- **Navegador:** leitura do ZIP, visualização, download e impressão do PNG canônico.
-- **GitHub:** versionamento do código-fonte.
-
-O sistema mantém uma cópia de cada recurso por versão publicada, não uma imagem personalizada por participante.
-
-## Privacidade e acesso
-
-- Cada participante precisa ter permissão `ALBUM_ACESSAR`.
-- O catálogo e as imagens são fornecidos por funções do servidor que verificam a sessão.
-- Os arquivos no Drive permanecem privados; o navegador recebe a imagem somente após a autorização.
-- A publicação e atualização do catálogo são exclusivas da administração.
-- As futuras conquistas individuais e estatísticas pseudônimas serão implementadas em etapa própria.
-
-## Estado desta etapa
-
-Implementado no código:
-1. Botão no M9 para exportar uma única figurinha no formato de pacote.
-2. Alinhamento dos metadados de resolução com a captura atual de 600 DPI.
-3. Importação do pacote no módulo Álbum, restrita ao administrador.
-4. Armazenamento versionado no Drive e registro no catálogo da planilha.
-5. Catálogo visual, abertura da imagem original, download do PNG e impressão/salvamento em PDF.
-
-Ainda precisa de teste no ambiente real do Apps Script: sincronizar os arquivos, executar `albumPrepararArmazenamento_()` no editor para criar a aba e a pasta do Drive e autorizar o serviço, publicar uma nova versão do Portal, exportar uma figurinha de teste no M9 e importá-la pelo Portal. A implementação foi verificada sintaticamente, mas não foi executada em uma implantação real.
-
-## Próximas etapas
-
-- Testar uma publicação real e conferir dimensões, resolução e fidelidade impressa.
-- Implementar a atribuição de conquistas a cada participante.
-- Exibir as figurinhas não conquistadas em estado desbotado.
-- Implementar estatísticas coletivas com identificadores pseudônimos.
+A antiga aba `Álbum`, caso já exista numa planilha configurada anteriormente, não é apagada automaticamente. Ela é legado da implementação anterior e não é fonte de verdade da nova arquitetura. Os arquivos e funções antigas permanecem temporariamente no repositório para evitar interromper a interface antes de sua substituição completa.

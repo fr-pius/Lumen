@@ -71,12 +71,19 @@ Preparação já registrada no repositório:
 4. O M9 gera o ZIP leve `BMM-album-publication`, com textos fixos, referências do Drive/GitHub e configuração do modelo.
 5. A interface administrativa do Álbum já lê esse ZIP e chama a camada de publicação de modelos.
 
+Etapas concluídas no código:
+1. A configuração do Portal cria as abas `Figurinhas` e `Conquistas`, e a sessão fornece o ID permanente do usuário.
+2. `AlbumData.gs` consulta modelos e conquistas, valida a ilustração no Drive e preserva conquistas durante atualizações.
+3. O M9 exporta o ZIP leve `BMM-album-publication`; a interface administrativa importa esse pacote e atualiza a aba `Figurinhas`.
+4. O núcleo `BMM/M9Renderer.js` foi extraído. O M9 utiliza suas funções compartilhadas de geometria, ajuste automático de fonte e perfil de moldura.
+5. O Álbum carrega o mesmo núcleo (sincronizado como `M9Renderer.html` no Apps Script), consulta o modelo e a personalização e monta a figurinha no navegador.
+6. A interface do Álbum deixou de chamar o endpoint antigo de PNG individual para sua visualização principal.
+
 Ainda pendente:
-1. Núcleo de renderização compartilhado criado em `BMM/M9Renderer.js`; o M9 já delega a geometria, o ajuste automático de fonte e os perfis de moldura a esse núcleo.
-2. Extrair o núcleo de renderização do M9 para um arquivo compartilhado, mantendo o M9 usando esse mesmo arquivo.
-3. Substituir o catálogo antigo pela consulta a `Figurinhas`/`Conquistas` e renderização personalizada compartilhada.
-4. Conectar a atribuição de conquistas à interface administrativa.
-5. Testar a integração no Apps Script real.
+1. Testar equivalência visual no navegador entre M9 e Álbum, incluindo moldura comum, moldura rara, caixas diagonais, textos longos e diferentes dimensões.
+2. Testar com Drive e Apps Script reais: permissões, leitura de imagens, publicação e atualização de modelos.
+3. Criar uma interface administrativa para atribuir/editar conquistas; por enquanto, a função de backend existe e a aba pode ser administrada diretamente.
+4. Avaliar desempenho e cache das imagens-base para evitar transferir a mesma imagem repetidamente.
 
 ## Migração
 

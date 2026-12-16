@@ -217,8 +217,8 @@
         .withSuccessHandler(function(result) {
           button.disabled = false;
           input.value = '';
-          status.textContent = (result.mensagem || 'Modelos atualizados.') +
-            ' A visualização personalizada será conectada ao renderizador compartilhado na próxima etapa.';
+          status.textContent = result.mensagem || 'Modelos atualizados.';
+          albumCarregarCatalogo();
         })
         .withFailureHandler(function(error) {
           button.disabled = false;

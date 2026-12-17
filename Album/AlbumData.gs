@@ -207,12 +207,34 @@ function albumDataObterFigurinha(token, figurinhaId) {
   };
 }
 
+
+/** Lista usuários ativos para atribuição administrativa de conquistas. */
+function albumDataAdminListarUsuarios(token) {
+  validarAdministradorPortal_(token);
+  const sheet = obterPlanilhaPortal_().getSheetByName('Usuários');
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 11).getValues()
+    .filter(function(row) { return String(row[4] || '') === 'Ativo'; })
+    .map(function(row) {
+      return { id: String(row[0] || ''), nome: String(row[1] || ''),
+        email: normalizarEmailPortal_(row[2]) };
+    }).filter(function(user) { return !!user.id; })
+    .sort(function(a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+}
+
 /** Cadastro/atualização administrativa de conquista, sem alterar o modelo. */
 function albumDataAdminDefinirConquista(token, userId, figurinhaId, nome, data, estado) {
   const admin = validarAdministradorPortal_(token);
   const uid = String(userId || '').trim();
   const fid = String(figurinhaId || '').trim();
   if (!uid || !fid) throw new Error('Informe o usuário e a figurinha.');
+  const childName = String(nome || '').trim();
+  const achievementDate = String(data || '').trim();
+  const statusValue = String(estado || 'Conquistada').trim();
+  if (statusValue !== 'Conquistada' && statusValue !== 'Revogada') throw new Error('Estado de conquista inválido.');
+  if (statusValue === 'Conquistada' && (!childName || !/^\\d{4}-\\d{2}-\\d{2}$/.test(achievementDate))) {
+    throw new Error('Informe o nome e uma data válida para a conquista.');
+  }
   const ss = obterPlanilhaPortal_();
   const users = ss.getSheetByName('Usuários');
   const userRows = users.getLastRow() > 1
@@ -228,17 +250,21 @@ function albumDataAdminDefinirConquista(token, userId, figurinhaId, nome, data, 
   const rows = last > 1
     ? sheet.getRange(2, 1, last - 1, ALBUM_DATA_ACHIEVEMENT_HEADERS.length).getValues()
     : [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
   const rowIndex = rows.findIndex(function(row) {
     return String(row[0]) === uid && String(row[1]) === fid;
   });
-  const status = String(estado || 'Conquistada');
-  const values = [uid, fid, String(nome || '').trim(), String(data || '').trim(),
+  const status = statusValue;
+  const values = [uid, fid, childName, achievementDate,
     new Date(), status];
   if (rowIndex >= 0) sheet.getRange(rowIndex + 2, 1, 1, values.length).setValues([values]);
   else sheet.appendRow(values);
   registrarHistoricoPortal_(ss, admin.email, 'ÁLBUM — CONQUISTA ATUALIZADA',
     uid + ' / ' + fid, 'Estado: ' + status);
-  return { ok: true, mensagem: 'Conquista registrada/atualizada.' };
+  return { ok: true, mensagem: status === 'Conquistada' ? 'Conquista registrada/atualizada.' : 'Conquista revogada.' };
+  } finally { lock.releaseLock(); }
 }
 
 function albumDataLerModelos_() {

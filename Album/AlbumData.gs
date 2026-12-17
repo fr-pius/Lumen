@@ -232,7 +232,7 @@ function albumDataAdminDefinirConquista(token, userId, figurinhaId, nome, data, 
   const achievementDate = String(data || '').trim();
   const statusValue = String(estado || 'Conquistada').trim();
   if (statusValue !== 'Conquistada' && statusValue !== 'Revogada') throw new Error('Estado de conquista inválido.');
-  if (statusValue === 'Conquistada' && (!childName || !/^\\d{4}-\\d{2}-\\d{2}$/.test(achievementDate))) {
+  if (statusValue === 'Conquistada' && (!childName || !/^\d{4}-\d{2}-\d{2}$/.test(achievementDate))) {
     throw new Error('Informe o nome e uma data válida para a conquista.');
   }
   const ss = obterPlanilhaPortal_();

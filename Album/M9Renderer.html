@@ -95,12 +95,14 @@
     card.className='bmm-render-card';
     const style=document.createElement('style');
     style.textContent=`
-      .bmm-render-card{position:relative;isolation:isolate;overflow:hidden;flex:none;width:var(--bmm-card-w,7.5cm);height:var(--bmm-card-h,10.5cm);background:var(--bmm-frame-bg,transparent);container-type:inline-size}
+      .bmm-render-card{box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;flex:none;width:var(--bmm-card-w,7.5cm);height:var(--bmm-card-h,10.5cm);background:var(--bmm-frame-bg,transparent);container-type:inline-size;box-shadow:0 12px 35px #0008;touch-action:pan-y}
+      .bmm-render-card *{box-sizing:border-box}
       .bmm-render-card:before{content:"";position:absolute;z-index:0;left:8%;top:8%;width:84%;height:84%;background:var(--bmm-frame-bg,transparent);pointer-events:none}
       .bmm-render-art-window{position:absolute;z-index:1;left:10%;top:9%;width:80%;height:61.5%;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:var(--bmm-frame-bg,transparent)}
-      .bmm-render-art-window img{width:100%;height:100%;object-fit:contain;object-position:center}
-      .bmm-render-frame{position:absolute;z-index:5;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
-      .bmm-render-txt{position:absolute;z-index:8;overflow:hidden;overflow-wrap:normal;padding:.20cqw .35cqw;color:#fff1c9;text-shadow:0 1px 3px #000;line-height:1.1;display:grid;place-items:center;text-align:center;white-space:pre-wrap;border:1px dashed transparent;box-sizing:border-box}
+      .bmm-render-art-window img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+      .bmm-render-frame{position:absolute;z-index:5;inset:0;display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+      .bmm-render-txt{position:absolute;z-index:8;overflow:hidden;overflow-wrap:normal;padding:.20cqw .35cqw;color:#fff1c9;text-shadow:0 1px 3px #000;line-height:1.1;display:grid;place-items:center;text-align:center;white-space:pre-wrap;cursor:pointer;user-select:text;border:1px dashed transparent}
+      .bmm-render-txt.selected{border-color:#79d6ff;background:#0b1a2a20}
       .bmm-render-number{font-size:3.2cqw;font-weight:800}
       .bmm-render-date{font-size:2.6cqw;font-weight:750}
       .bmm-render-title{font-size:4cqw;font-weight:800}
@@ -109,6 +111,7 @@
       .bmm-render-child{font-size:2.1cqw;font-weight:750}
       .bmm-render-corner{font-size:2.4cqw;font-weight:750}
     `;
+
     const size=Number(data.cardSize||7.5);
     if(![6.3,7.5,8,9].includes(size))throw new Error('Dimensão inválida no modelo.');
     card.style.setProperty('--bmm-card-w',size+'cm');

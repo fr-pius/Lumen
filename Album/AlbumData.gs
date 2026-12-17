@@ -246,13 +246,13 @@ function albumDataAdminDefinirConquista(token, userId, figurinhaId, nome, data, 
     throw new Error('A figurinha informada não está publicada.');
   }
   const sheet = albumDataObterAbaConquistas_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
   const last = sheet.getLastRow();
   const rows = last > 1
     ? sheet.getRange(2, 1, last - 1, ALBUM_DATA_ACHIEVEMENT_HEADERS.length).getValues()
     : [];
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
   const rowIndex = rows.findIndex(function(row) {
     return String(row[0]) === uid && String(row[1]) === fid;
   });

@@ -22,6 +22,25 @@
       <small>Somente a administração pode publicar ou atualizar figurinhas.</small>
     </section>
 
+
+    <section id="albumAdminAchievementPanel" class="album-admin-publish hidden">
+      <h3>Registrar conquista de um participante</h3>
+      <p>Associe uma figurinha publicada a um participante ativo. O nome e a data serão usados para personalizar a figurinha desse usuário.</p>
+      <label for="albumAchievementUser">Participante</label>
+      <select id="albumAchievementUser"><option value="">Carregando participantes…</option></select>
+      <label for="albumAchievementModel">Figurinha</label>
+      <select id="albumAchievementModel"><option value="">Carregando modelos…</option></select>
+      <label for="albumAchievementName">Nome a imprimir</label>
+      <input id="albumAchievementName" type="text" maxlength="120" placeholder="Nome da criança">
+      <label for="albumAchievementDate">Data da conquista</label>
+      <input id="albumAchievementDate" type="date">
+      <div class="schedule-form-actions">
+        <button class="primary-button" type="button" onclick="albumAdminSalvarConquista()">Registrar conquista</button>
+        <button class="logout-button" type="button" onclick="albumAdminRevogarConquista()">Revogar conquista</button>
+      </div>
+      <small>Ao revogar, o registro é preservado na planilha com estado “Revogada” e deixa de aparecer como conquistado.</small>
+    </section>
+
     <section class="album-catalog-section">
       <div class="album-catalog-heading">
         <div>

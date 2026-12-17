@@ -48,6 +48,8 @@
         });
         document.getElementById('currentModuleTitle').textContent = 'Álbum';
         document.getElementById('albumAdminPublishPanel').classList.toggle('hidden', !result.administrador);
+        document.getElementById('albumAdminAchievementPanel').classList.toggle('hidden', !result.administrador);
+        if (result.administrador) albumAdminCarregarDadosConquistas();
         status.textContent = result.mensagem || 'Acesso autorizado.';
         albumCarregarCatalogo();
       })
@@ -369,6 +371,69 @@
       webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
       svg: 'image/svg+xml'
     })[extension] || 'application/octet-stream';
+  }
+
+
+  function albumAdminCarregarDadosConquistas() {
+    const token = localStorage.getItem(PORTAL_SESSION_KEY);
+    const users = document.getElementById('albumAchievementUser');
+    const models = document.getElementById('albumAchievementModel');
+    if (!users || !models) return;
+    users.replaceChildren();
+    models.replaceChildren();
+    const userPlaceholder = new Option('Carregando participantes…', '');
+    const modelPlaceholder = new Option('Carregando modelos…', '');
+    users.add(userPlaceholder); models.add(modelPlaceholder);
+    google.script.run.withSuccessHandler(function(items) {
+      users.replaceChildren(new Option('Selecione um participante', ''));
+      (items || []).forEach(function(item) {
+        users.add(new Option((item.nome || 'Participante') + ' — ' + item.email, item.id));
+      });
+    }).withFailureHandler(function(error) {
+      users.replaceChildren(new Option(mensagemErro(error), ''));
+    }).albumDataAdminListarUsuarios(token);
+    google.script.run.withSuccessHandler(function(items) {
+      models.replaceChildren(new Option('Selecione uma figurinha', ''));
+      (items || []).forEach(function(item) {
+        models.add(new Option((item.numero ? 'Nº ' + item.numero + ' — ' : '') +
+          (item.titulo || item.nome || item.id), item.id));
+      });
+    }).withFailureHandler(function(error) {
+      models.replaceChildren(new Option(mensagemErro(error), ''));
+    }).albumDataListarFigurinhas(token);
+  }
+
+  function albumAdminSalvarConquista() {
+    albumAdminEnviarConquista('Conquistada');
+  }
+
+  function albumAdminRevogarConquista() {
+    albumAdminEnviarConquista('Revogada');
+  }
+
+  function albumAdminEnviarConquista(estado) {
+    const userId = document.getElementById('albumAchievementUser').value;
+    const modelId = document.getElementById('albumAchievementModel').value;
+    const name = document.getElementById('albumAchievementName').value.trim();
+    const date = document.getElementById('albumAchievementDate').value;
+    const status = document.getElementById('albumModuleStatus');
+    if (!userId || !modelId) {
+      status.textContent = 'Selecione o participante e a figurinha.';
+      return;
+    }
+    if (estado === 'Conquistada' && (!name || !date)) {
+      status.textContent = 'Informe o nome e a data da conquista.';
+      return;
+    }
+    status.textContent = estado === 'Conquistada' ? 'Registrando conquista…' : 'Revogando conquista…';
+    google.script.run.withSuccessHandler(function(result) {
+      status.textContent = result.mensagem || 'Registro atualizado.';
+      albumCarregarCatalogo();
+    }).withFailureHandler(function(error) {
+      status.textContent = mensagemErro(error);
+    }).albumDataAdminDefinirConquista(
+      localStorage.getItem(PORTAL_SESSION_KEY), userId, modelId, name, date, estado
+    );
   }
 
   function carregarAcessosAlbumAdmin() {

@@ -107,20 +107,32 @@
   function albumAbrirFigurinha(item) {
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const status = document.getElementById('albumModuleStatus');
+    const detail = document.getElementById('albumStickerDetail');
+    const mount = document.getElementById('albumRendererMount');
     status.textContent = 'Consultando modelo, ilustração e personalização…';
+    if (detail) detail.classList.add('hidden');
+    if (mount) mount.replaceChildren();
+
     google.script.run.withSuccessHandler(async function(result) {
       try {
         if (!window.BMMCardRenderer || typeof window.BMMCardRenderer.createCard !== 'function') {
           throw new Error('O núcleo compartilhado do M9 não foi carregado no Portal.');
         }
+        if (!result || !result.fields) {
+          throw new Error('O Portal não recebeu os dados completos desta figurinha.');
+        }
         albumImagemAtual = result;
-        document.getElementById('albumStickerTitle').textContent = result.fields.title || result.nome || 'Figurinha';
+        document.getElementById('albumStickerTitle').textContent =
+          result.fields.title || result.nome || 'Figurinha';
         document.getElementById('albumStickerDescription').textContent =
           result.fields.description || result.fields.briefDescription || '';
-        const mount = document.getElementById('albumRendererMount');
         const rendered = window.BMMCardRenderer.createCard(mount, result);
+
+        // Mostra imediatamente o detalhe; o carregamento das imagens continua visível.
+        detail.classList.remove('hidden');
+        status.textContent = 'Carregando ilustração do Drive e moldura do GitHub…';
         await rendered.ready;
-        document.getElementById('albumStickerDetail').classList.remove('hidden');
+
         status.textContent = result.conquistada
           ? 'Figurinha personalizada carregada.'
           : 'Modelo visualizado. Esta figurinha ainda não consta como conquistada.';
@@ -128,7 +140,7 @@
         status.textContent = 'Não foi possível montar a figurinha: ' + mensagemErro(error);
       }
     }).withFailureHandler(function(error) {
-      status.textContent = mensagemErro(error);
+      status.textContent = 'Não foi possível consultar a figurinha: ' + mensagemErro(error);
     }).albumDataObterFigurinha(token, item.id);
   }
 

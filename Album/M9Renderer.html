@@ -140,8 +140,11 @@
       el.textContent=String(value);card.appendChild(el);
     });
     const frame=document.createElement('img');frame.className='bmm-render-frame';frame.alt='Moldura';
-    if(data.frameUrl) frame.crossOrigin='anonymous';
-    frame.src=data.frameUrl||'';card.appendChild(frame);
+    if(data.frameUrl){
+      frame.crossOrigin='anonymous';
+      frame.src=data.frameUrl;
+      card.appendChild(frame);
+    }
     container.replaceChildren(style,card);
     const boxes=data.boxes||{};
     specs.forEach(([id])=>{

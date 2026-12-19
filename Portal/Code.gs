@@ -27,10 +27,18 @@ const PORTAL_HEADERS = {
 };
 
 function doGet(e) {
+  const params = e && e.parameter ? e.parameter : {};
+  // Página provisória independente: não inicializa nem consulta a sessão do Portal.
+  if (String(params.albumPublico || '') === '1') {
+    return HtmlService.createTemplateFromFile('AlbumPublic').evaluate()
+      .setTitle('Álbum de Conquistas — Mosteiro da Santa Cruz')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   const template = HtmlService.createTemplateFromFile('Index');
   // Captura o convite no servidor, antes de qualquer redirecionamento do Web App.
-  template.conviteInicial = e && e.parameter ? String(e.parameter.convite || '') : '';
-  template.diagnosticoInicial = e && e.parameter ? String(e.parameter.diagnostico || '') : '';
+  template.conviteInicial = String(params.convite || '');
+  template.diagnosticoInicial = String(params.diagnostico || '');
   return template.evaluate()
     .setTitle(PORTAL_CONFIG.APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')

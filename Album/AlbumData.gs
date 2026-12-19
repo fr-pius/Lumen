@@ -125,7 +125,7 @@ function albumDataAdminPublicarModelos(token, payload) {
       }
 
       let number = String(fields.number || '').trim();
-      if (/^\\d{1,2}$/.test(number)) number = number.padStart(2, '0');
+      if (/^\d{1,2}$/.test(number)) number = number.padStart(2, '0');
       const values = [
         id, name, number, folderId, imageName, frameUrl,
         String(fields.title || ''), String(fields.description || ''),

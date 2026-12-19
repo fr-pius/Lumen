@@ -21,6 +21,9 @@ const ALBUM_DATA_FIXED_FIELDS = [
   'number','title','description','briefDescription','cornerLeft','cornerRight'
 ];
 
+// Pasta oficial que contém as ilustrações-base do Álbum Lumen.
+const ALBUM_DATA_DRIVE_FOLDER_ID = '1_S8HHTdi5WZ3UDOX1WCXlU9WiNqv0tv3';
+
 /** Retorna a aba de modelos e confirma seu cabeçalho. */
 function albumDataObterAbaFigurinhas_() {
   const ss = obterPlanilhaPortal_();
@@ -94,7 +97,7 @@ function albumDataAdminPublicarModelos(token, payload) {
     payload.figurinhas.forEach(function(model) {
       const id = String(model && model.id || '').trim();
       const name = String(model && model.nome || '').trim();
-      const folderId = String(model && model.driveFolderId || '').trim();
+      const folderId = ALBUM_DATA_DRIVE_FOLDER_ID;
       const imageName = String(model && model.imageFileName || '').trim();
       const fields = model && model.fields && typeof model.fields === 'object'
         ? model.fields : {};
@@ -103,7 +106,7 @@ function albumDataAdminPublicarModelos(token, payload) {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) {
         throw new Error('ID de figurinha inválido: ' + id);
       }
-      if (!name || !folderId || !imageName || imageName.indexOf('/') !== -1 ||
+      if (!name || !imageName || imageName.indexOf('/') !== -1 ||
           imageName.indexOf(String.fromCharCode(92)) !== -1) {
         throw new Error('O modelo ' + id + ' precisa de nome, pasta do Drive e nome de arquivo de imagem.');
       }
@@ -121,8 +124,10 @@ function albumDataAdminPublicarModelos(token, payload) {
         throw new Error('A imagem ' + imageName + ' não foi encontrada na pasta do Drive do modelo ' + id + '.');
       }
 
+      let number = String(fields.number || '').trim();
+      if (/^\\d{1,2}$/.test(number)) number = number.padStart(2, '0');
       const values = [
-        id, name, String(fields.number || ''), folderId, imageName, frameUrl,
+        id, name, number, folderId, imageName, frameUrl,
         String(fields.title || ''), String(fields.description || ''),
         String(fields.briefDescription || ''), String(fields.cornerLeft || ''),
         String(fields.cornerRight || ''), cardSize,

@@ -318,3 +318,105 @@ function albumDataJsonSeguro_(value, fallback) {
   try { return value ? JSON.parse(String(value)) : fallback; }
   catch (error) { return fallback; }
 }
+
+
+/**
+ * Endpoints públicos e somente de leitura do Álbum provisório.
+ * Não retornam IDs de usuários, e-mails, nem dados de outras abas.
+ */
+function albumPublicoListarNomes() {
+  const sheet = albumDataObterAbaConquistas_();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const names = new Set();
+  sheet.getRange(2, 1, last - 1, ALBUM_DATA_ACHIEVEMENT_HEADERS.length)
+    .getValues().forEach(function(row) {
+      const name = String(row[2] || '').trim();
+      if (name && String(row[5] || '') === 'Conquistada') names.add(name);
+    });
+  return Array.from(names).sort(function(a, b) {
+    return a.localeCompare(b, 'pt-BR');
+  });
+}
+
+/** Catálogo público; sem nome, mostra todas as figurinhas como não personalizadas. */
+function albumPublicoListarFigurinhas(nomeSelecionado) {
+  const name = String(nomeSelecionado || '').trim();
+  if (name.length > 120) throw new Error('Nome inválido.');
+  const models = albumDataLerModelos_().filter(function(model) {
+    return model.estado !== 'Inativo';
+  });
+  const earned = {};
+  if (name) {
+    const sheet = albumDataObterAbaConquistas_();
+    const last = sheet.getLastRow();
+    if (last >= 2) {
+      sheet.getRange(2, 1, last - 1, ALBUM_DATA_ACHIEVEMENT_HEADERS.length)
+        .getValues().forEach(function(row) {
+          if (String(row[2] || '').trim() !== name ||
+              String(row[5] || '') !== 'Conquistada') return;
+          earned[String(row[1] || '')] = true;
+        });
+    }
+  }
+  return models.map(function(model) {
+    return {
+      id: model.id,
+      nome: model.nome,
+      numero: model.fields.number,
+      titulo: model.fields.title,
+      explicacao: model.fields.description,
+      breveDescricao: model.fields.briefDescription,
+      conquistada: !!earned[model.id]
+    };
+  });
+}
+
+/** Retorna apenas os dados públicos de um modelo e a conquista do nome escolhido. */
+function albumPublicoObterFigurinha(figurinhaId, nomeSelecionado) {
+  const id = String(figurinhaId || '').trim();
+  const name = String(nomeSelecionado || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new Error('Figurinha inválida.');
+  if (name.length > 120) throw new Error('Nome inválido.');
+  const model = albumDataLerModelos_().find(function(item) {
+    return item.id === id && item.estado !== 'Inativo';
+  });
+  if (!model) throw new Error('Figurinha não encontrada.');
+
+  let achievement = null;
+  if (name) {
+    const sheet = albumDataObterAbaConquistas_();
+    const last = sheet.getLastRow();
+    if (last >= 2) {
+      const rows = sheet.getRange(2, 1, last - 1, ALBUM_DATA_ACHIEVEMENT_HEADERS.length).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        if (String(row[1] || '') === id &&
+            String(row[2] || '').trim() === name &&
+            String(row[5] || '') === 'Conquistada') {
+          achievement = { nome: name, data: String(row[3] || '') };
+          break;
+        }
+      }
+    }
+  }
+
+  const folder = DriveApp.getFolderById(model.driveFolderId);
+  const files = folder.getFilesByName(model.imageFileName);
+  if (!files.hasNext()) throw new Error('A imagem-base desta figurinha não foi encontrada no Drive.');
+  const blob = files.next().getBlob();
+  const mime = blob.getContentType() || 'image/png';
+  return {
+    id: model.id,
+    nome: model.nome,
+    fields: model.fields,
+    cardSize: model.cardSize,
+    artBg: model.artBg,
+    autoArtBg: model.autoArtBg,
+    boxes: model.boxes,
+    imageDataUrl: 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes()),
+    frameUrl: model.frameUrl,
+    conquistada: !!achievement,
+    personalizacao: achievement ? { nome: achievement.nome, data: achievement.data } : { nome: '', data: '' }
+  };
+}

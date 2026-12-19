@@ -149,24 +149,41 @@
       const saved=boxes[id]||{};
       applyGeometry(el,{...defaults[id],...saved},card,defaults,(node)=>fitFontToBox(node,card));
     });
-    const waitImage=image=>image.complete&&image.naturalWidth?Promise.resolve():new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Não foi possível carregar uma das imagens da figurinha.'));});
-    const ready=Promise.all([waitImage(art),waitImage(frame)]).then(()=>{
-      try{
-        const canvas=document.createElement('canvas');canvas.width=500;canvas.height=700;
-        const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(frame,0,0,500,700);
-        const bands=[[0,0,1,.08],[0,.92,1,.08],[.08,.08,.08,.84],[.92,.08,.08,.84]];
-        const samples=[];
-        bands.forEach(([rx,ry,rw,rh])=>{
-          const pixels=ctx.getImageData(Math.floor(rx*500),Math.floor(ry*700),Math.max(1,Math.floor(rw*500)),Math.max(1,Math.floor(rh*700))).data;
-          for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>=180)samples.push([pixels[i],pixels[i+1],pixels[i+2]]);
-        });
-        if(samples.length){
-          const median=values=>{values.sort((a,b)=>a-b);const mid=Math.floor(values.length/2);return values.length%2?values[mid]:Math.round((values[mid-1]+values[mid])/2);};
-          const rgb=[0,1,2].map(channel=>median(samples.map(pixel=>pixel[channel])));
-          const hex='#'+rgb.map(value=>value.toString(16).padStart(2,'0')).join('');
-          card.style.setProperty('--bmm-frame-bg',hex);
-        }
-      }catch(error){/* Molduras com CORS restrito mantêm fundo transparente. */}
+    const frameUrl=String(data.frameUrl||'').trim();
+    const waitImage=(image,label)=>new Promise((resolve,reject)=>{
+      if(image.complete&&image.naturalWidth){resolve();return;}
+      if(!image.src){reject(new Error('A imagem '+label+' não possui endereço válido.'));return;}
+      const timeout=setTimeout(()=>finish(new Error('Tempo esgotado ao carregar '+label+'.')),15000);
+      const finish=error=>{
+        clearTimeout(timeout);image.removeEventListener('load',onLoad);image.removeEventListener('error',onError);
+        error?reject(error):resolve();
+      };
+      const onLoad=()=>finish();const onError=()=>finish(new Error('Não foi possível carregar '+label+'.'));
+      image.addEventListener('load',onLoad,{once:true});image.addEventListener('error',onError,{once:true});
+      if(image.complete&&image.naturalWidth)finish();
+    });
+    const ready=Promise.all([
+      waitImage(art,'a ilustração do Drive'),
+      frameUrl?waitImage(frame,'a moldura do GitHub'):Promise.resolve()
+    ]).then(()=>{
+      if(frameUrl){
+        try{
+          const canvas=document.createElement('canvas');canvas.width=500;canvas.height=700;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(frame,0,0,500,700);
+          const bands=[[0,0,1,.08],[0,.92,1,.08],[.08,.08,.08,.84],[.92,.08,.08,.84]];
+          const samples=[];
+          bands.forEach(([rx,ry,rw,rh])=>{
+            const pixels=ctx.getImageData(Math.floor(rx*500),Math.floor(ry*700),Math.max(1,Math.floor(rw*500)),Math.max(1,Math.floor(rh*700))).data;
+            for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>=180)samples.push([pixels[i],pixels[i+1],pixels[i+2]]);
+          });
+          if(samples.length){
+            const median=values=>{values.sort((a,b)=>a-b);const mid=Math.floor(values.length/2);return values.length%2?values[mid]:Math.round((values[mid-1]+values[mid])/2);};
+            const rgb=[0,1,2].map(channel=>median(samples.map(pixel=>pixel[channel])));
+            const hex='#'+rgb.map(value=>value.toString(16).padStart(2,'0')).join('');
+            card.style.setProperty('--bmm-frame-bg',hex);
+          }
+        }catch(error){/* Molduras com CORS restrito mantêm fundo transparente. */}
+      }
       specs.forEach(([id])=>fitFontToBox(card.querySelector('#'+id),card));
     });
     return {card,ready};

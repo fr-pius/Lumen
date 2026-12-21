@@ -10,7 +10,8 @@
     vDate:{x:84.7,y:7.9,w:22,h:5,angle:0},
     vChild:{x:50,y:5.8,w:52,h:3.5,angle:0},
     vCornerLeft:{x:10.5,y:92.5,w:15.5,h:3.6,angle:45},
-    vCornerRight:{x:89.5,y:92.5,w:15.5,h:3.6,angle:-45}
+    vCornerRight:{x:89.5,y:92.5,w:15.5,h:3.6,angle:-45},
+    vBottomText:{x:50,y:97.35,w:84,h:3.2,angle:0}
   };
 
   function clamp(n,min,max) {
@@ -57,6 +58,7 @@
 
   function fitFontToBox(el,card,maxAutoFontCqw) {
     if(!el||!card||!card.clientWidth||!el.offsetWidth||!el.offsetHeight)return;
+    const leftAligned=el.dataset.field==='bottomText';
     const style=getComputedStyle(el),px=v=>parseFloat(v)||0;
     const borderX=px(style.borderLeftWidth)+px(style.borderRightWidth);
     const borderY=px(style.borderTopWidth)+px(style.borderBottomWidth);
@@ -67,7 +69,7 @@
     Object.assign(probe.style,{
       position:'fixed',left:'-10000px',top:'0',width:boxWidth+'px',height:'auto',
       minWidth:'0',maxWidth:'none',boxSizing:'border-box',margin:'0',border:'0',
-      display:'block',overflow:'visible',textAlign:'center',whiteSpace:'pre-wrap',
+      display:'block',overflow:'visible',textAlign:leftAligned?'left':'center',whiteSpace:leftAligned?'nowrap':'pre-wrap',
       overflowWrap:'normal',wordBreak:'normal',hyphens:'none',
       fontFamily:style.fontFamily,fontWeight:style.fontWeight,fontStyle:style.fontStyle,
       letterSpacing:style.letterSpacing,textTransform:style.textTransform,
@@ -85,7 +87,11 @@
     probe.remove();
     el.style.fontSize=(best*.97)+'px';
     el.style.padding=(card.clientWidth*.002)+'px '+(card.clientWidth*.0035)+'px';
-    el.style.display='grid';el.style.placeItems='center';el.style.textAlign='center';
+    if(leftAligned){
+      el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='flex-start';el.style.textAlign='left';el.style.whiteSpace='nowrap';
+    }else{
+      el.style.display='grid';el.style.placeItems='center';el.style.textAlign='center';
+    }
   }
 
   function createCard(container,model) {
@@ -110,6 +116,7 @@
       .bmm-render-brief{font-family:Georgia,'Times New Roman',serif;font-size:2.15cqw;font-style:italic;font-weight:500}
       .bmm-render-child{font-size:2.1cqw;font-weight:750}
       .bmm-render-corner{font-size:2.4cqw;font-weight:750}
+      .bmm-render-footer{font-size:2.15cqw;white-space:nowrap}
     `;
 
     const size=Number(data.cardSize||7.5);
@@ -124,7 +131,8 @@
       ['vNumber','number','number'],['vTitle','title','title'],
       ['vDescription','description','description'],['vBriefDescription','briefDescription','brief'],
       ['vDate','date','date'],['vChild','child','child'],
-      ['vCornerLeft','cornerLeft','corner'],['vCornerRight','cornerRight','corner']
+      ['vCornerLeft','cornerLeft','corner'],['vCornerRight','cornerRight','corner'],
+      ['vBottomText','bottomText','footer']
     ];
     const defaults=JSON.parse(JSON.stringify(DEFAULTS));
     const profile=frameProfile(data.frameUrl||'');

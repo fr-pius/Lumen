@@ -98,6 +98,27 @@
     }
   }
 
+  // Padrão legado da faixa inferior antes da revisão visual de dezembro/2026.
+  // Permite distinguir a antiga geometria padrão de uma posição personalizada.
+  const LEGACY_BOX_DEFAULTS = {
+    vBottomText:{x:50,y:97.35,w:84,h:3.2,angle:0}
+  };
+
+  function savedGeometryOverrides(id,saved,model) {
+    if(!saved || typeof saved!=='object') return {};
+    const baseline=(model.boxDefaults&&model.boxDefaults[id])||LEGACY_BOX_DEFAULTS[id]||null;
+    if(!baseline) return saved;
+    const overrides={};
+    ['x','y','w','h','angle'].forEach(key=>{
+      const value=Number(saved[key]);
+      const previous=Number(baseline[key]??(key==='angle'?0:NaN));
+      if(Number.isFinite(value)&&(!Number.isFinite(previous)||Math.abs(value-previous)>.01)){
+        overrides[key]=value;
+      }
+    });
+    return overrides;
+  }
+
   function createCard(container,model) {
     if(!container)throw new Error('Contêiner do renderizador não informado.');
     const data=model||{},fields=data.fields||{},personal=data.personalizacao||{};
@@ -162,7 +183,8 @@
     specs.forEach(([id])=>{
       const el=card.querySelector('#'+id);
       const saved=boxes[id]||{};
-      applyGeometry(el,{...defaults[id],...saved},card,defaults,(node)=>fitFontToBox(node,card));
+      const overrides=savedGeometryOverrides(id,saved,data);
+      applyGeometry(el,{...defaults[id],...overrides},card,defaults,(node)=>fitFontToBox(node,card));
     });
     const frameUrl=String(data.frameUrl||'').trim();
     const waitImage=(image,label)=>new Promise((resolve,reject)=>{
@@ -204,7 +226,7 @@
     return {card,ready};
   }
 
-  root.BMMCardRenderer={version:1,defaults:DEFAULTS,clamp,frameProfile,geometry,applyGeometry,fitFontToBox,createCard};
+  root.BMMCardRenderer={version:2,schemaVersion:2,defaults:DEFAULTS,clamp,frameProfile,geometry,applyGeometry,fitFontToBox,createCard};
 })(typeof window!=='undefined'?window:this);
 
 </script>

@@ -88,7 +88,11 @@
     el.style.fontSize=(best*.97)+'px';
     el.style.padding=(card.clientWidth*.002)+'px '+(card.clientWidth*.0035)+'px';
     if(rightAligned){
-      el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='flex-end';el.style.textAlign='right';el.style.whiteSpace='nowrap';el.style.textTransform='uppercase';
+      el.style.display='block';
+      el.style.textAlign='right';
+      el.style.whiteSpace='nowrap';
+      el.style.textTransform='none';
+      el.style.lineHeight='1.2';
     }else{
       el.style.display='grid';el.style.placeItems='center';el.style.textAlign='center';
     }
@@ -142,6 +146,7 @@
       let value=fields[key]||'';
       if(key==='child')value=personal.nome||'';
       if(key==='date')value=personal.data||'';
+      if(key==='bottomText')value=String(value).toLocaleUpperCase('pt-BR');
       if(key==='date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
         const parts=String(value).split('-'); value=parts[2]+'/'+parts[1]+'/'+parts[0];
       }

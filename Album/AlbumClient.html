@@ -552,4 +552,104 @@
       })
       .albumAdminDefinirAcesso(token, email, permitido);
   }
+
+  // Feedback visual uniforme para ações do Álbum: o botão indica execução
+  // e só volta ao rótulo original quando a operação atualiza o status.
+  (function albumInstalarFeedbackDeBotoes() {
+    const status = document.getElementById('albumModuleStatus');
+    if (!status) return;
+
+    const style = document.createElement('style');
+    style.textContent = `
+      #albumModuleStatus {
+        padding: 13px 16px !important;
+        border: 1px solid #b8a16c !important;
+        border-left: 4px solid #9b7a36 !important;
+        border-radius: 9px !important;
+        background: #f5f0e3 !important;
+        color: #40351f !important;
+        font-weight: 600 !important;
+        line-height: 1.5 !important;
+        box-shadow: 0 3px 12px rgba(40,32,18,.08);
+      }
+      #albumModuleStatus.album-feedback-pending {
+        border-left-color: #9b7a36 !important;
+        background: #f5f0e3 !important;
+      }
+      #albumModuleStatus.album-feedback-success {
+        border-left-color: #39734b !important;
+        background: #edf6ee !important;
+        color: #23482e !important;
+      }
+      #albumModuleStatus.album-feedback-error {
+        border-left-color: #b23b35 !important;
+        background: #fbefed !important;
+        color: #762b27 !important;
+      }
+      #albumModuleView button.album-feedback-running {
+        opacity: .82;
+        cursor: progress;
+        outline: 2px solid rgba(155,122,54,.35);
+        outline-offset: 2px;
+      }
+    `;
+    document.head.appendChild(style);
+
+    let activeButton = null;
+    let originalLabel = '';
+    let pendingText = '';
+
+    function restaurarBotao() {
+      if (!activeButton) return;
+      activeButton.textContent = originalLabel;
+      activeButton.classList.remove('album-feedback-running');
+      activeButton.removeAttribute('aria-busy');
+      activeButton = null;
+      originalLabel = '';
+      pendingText = '';
+    }
+
+    function classificarStatus(message) {
+      const value = String(message || '').toLocaleLowerCase('pt-BR');
+      if (/não foi possível|erro|falha|inválid|expirou|não autorizado|não contém|ultrapassa|selecione|informe/.test(value)) {
+        status.classList.remove('album-feedback-pending','album-feedback-success');
+        status.classList.add('album-feedback-error');
+      } else if (/carregando|consultando|verificando|lendo|validando|enviando|registrando|revogando|preparando|atualizando|buscando|abrindo|executando|aguarde/.test(value)) {
+        status.classList.remove('album-feedback-success','album-feedback-error');
+        status.classList.add('album-feedback-pending');
+      } else {
+        status.classList.remove('album-feedback-pending','album-feedback-error');
+        status.classList.add('album-feedback-success');
+      }
+    }
+
+    const observer = new MutationObserver(function() {
+      const message = status.textContent.trim();
+      if (!message || message === pendingText) return;
+      classificarStatus(message);
+      if (activeButton) restaurarBotao();
+    });
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    classificarStatus(status.textContent);
+
+    document.addEventListener('click', function(event) {
+      const button = event.target.closest('#albumModuleView button');
+      if (!button || button.disabled) return;
+      const action = button.getAttribute('onclick') || '';
+      const label = button.textContent.trim();
+      // Fechar e voltar são navegação local, não operações assíncronas.
+      if (/albumFecharFigurinha|voltarAoPortal/.test(action) || !action && !button.closest('#albumCatalogGrid')) return;
+
+      restaurarBotao();
+      activeButton = button;
+      originalLabel = label;
+      pendingText = 'Executando: ' + label + '…';
+      button.textContent = 'Executando…';
+      button.classList.add('album-feedback-running');
+      button.setAttribute('aria-busy', 'true');
+      status.textContent = pendingText;
+      classificarStatus(pendingText);
+    }, true);
+  })();
+
 </script>

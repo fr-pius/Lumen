@@ -29,7 +29,7 @@ jobs:
       - name: Instalar clasp
         run: npm install --global @google/clasp
 
-      - name: Configurar autenticação e projeto
+      - name: Configurar autenticação
         env:
           CLASPRC_JSON_B64: ${{ secrets.CLASPRC_JSON_B64 }}
         run: |
@@ -37,41 +37,74 @@ jobs:
           test -n "$CLASPRC_JSON_B64" || { echo "O segredo CLASPRC_JSON_B64 não foi configurado no repositório Lumen."; exit 1; }
           printf '%s' "$CLASPRC_JSON_B64" | base64 --decode > "$HOME/.clasprc.json"
           node -e "JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log('Credenciais JSON válidas.')"
-          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
 
-      - name: Conferir o projeto remoto antes de qualquer alteração
+      - name: Conferir e preparar arquivos para o Apps Script
         run: |
           set -euo pipefail
-          mkdir -p /tmp/lumen-remoto
-          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > /tmp/lumen-remoto/.clasp.json
-          (
-            cd /tmp/lumen-remoto
-            clasp pull
-          )
 
-          # Preserva o manifesto remoto caso ele ainda não esteja versionado no GitHub.
-          if [ -f /tmp/lumen-remoto/appsscript.json ] && [ ! -f appsscript.json ]; then
-            cp /tmp/lumen-remoto/appsscript.json ./appsscript.json
-            echo "Manifesto existente preservado a partir do projeto remoto."
-          fi
+          SCRIPT_ID="1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA"
+          STAGE="/tmp/lumen-apps-script"
+          REMOTE="/tmp/lumen-remoto"
 
-          find . -type f \( -name '*.gs' -o -name '*.js' -o -name '*.html' \) \
-            ! -path './.git/*' ! -path './node_modules/*' ! -path './index.html' \
-            | sed 's#^./##' | sort > /tmp/lumen-arquivos-locais.txt
+          mkdir -p "$REMOTE" "$STAGE"
+          printf '%s\\n' "{\\"scriptId\\":\\"$SCRIPT_ID\\",\\"rootDir\\":\\".\\"}" > "$REMOTE/.clasp.json"
+          (cd "$REMOTE" && clasp pull)
 
-          find /tmp/lumen-remoto -type f \( -name '*.gs' -o -name '*.js' -o -name '*.html' \) \
-            | sed 's#^/tmp/lumen-remoto/##' | sort > /tmp/lumen-arquivos-remotos.txt
-
-          if ! diff -u /tmp/lumen-arquivos-remotos.txt /tmp/lumen-arquivos-locais.txt; then
-            echo "::error::Os arquivos do GitHub não correspondem aos arquivos do Apps Script. Nenhum código foi enviado. É necessária uma reconciliação antes da primeira sincronização."
+          if [ ! -f "$REMOTE/appsscript.json" ]; then
+            echo "::error::O projeto remoto não forneceu appsscript.json. Sincronização cancelada."
             exit 1
           fi
-          echo "Lista de arquivos conferida: não há arquivos remotos sendo removidos nem arquivos locais inesperados."
+          cp "$REMOTE/appsscript.json" "$STAGE/appsscript.json"
+
+          # Apps Script não possui pastas de arquivos. O GitHub mantém Portal/ e Album/,
+          # mas o envio usa uma área temporária plana, com os nomes-base originais.
+          find Portal Album -type f \\( -name '*.gs' -o -name '*.js' -o -name '*.html' \\) | sort > /tmp/lumen-fontes.txt
+
+          while IFS= read -r source; do
+            filename="$(basename "$source")"
+            if [ -e "$STAGE/$filename" ]; then
+              echo "::error::Colisão de nome no Apps Script: $filename. Nenhum código foi enviado."
+              exit 1
+            fi
+            cp "$source" "$STAGE/$filename"
+          done < /tmp/lumen-fontes.txt
+
+          # clasp converte arquivos .gs locais em .js na API do Apps Script.
+          find "$STAGE" -maxdepth 1 -type f \\( -name '*.gs' -o -name '*.js' -o -name '*.html' \\) \\
+            -printf '%f\\n' | sed 's/\\.gs$/.js/' | sort > /tmp/lumen-arquivos-locais.txt
+
+          find "$REMOTE" -maxdepth 1 -type f \\( -name '*.gs' -o -name '*.js' -o -name '*.html' \\) \\
+            -printf '%f\\n' | sort > /tmp/lumen-arquivos-remotos.txt
+
+          sort /tmp/lumen-arquivos-locais.txt | uniq -d > /tmp/lumen-colisoes.txt
+          if [ -s /tmp/lumen-colisoes.txt ]; then
+            echo "::error::Há nomes que colidem após a conversão do clasp:"
+            cat /tmp/lumen-colisoes.txt
+            exit 1
+          fi
+
+          comm -23 /tmp/lumen-arquivos-remotos.txt /tmp/lumen-arquivos-locais.txt > /tmp/lumen-remotos-ausentes.txt
+          if [ -s /tmp/lumen-remotos-ausentes.txt ]; then
+            echo "::error::O GitHub não contém estes arquivos que existem no Apps Script. Nenhum código foi enviado:"
+            cat /tmp/lumen-remotos-ausentes.txt
+            exit 1
+          fi
+
+          comm -13 /tmp/lumen-arquivos-remotos.txt /tmp/lumen-arquivos-locais.txt > /tmp/lumen-novos-arquivos.txt
+          if [ -s /tmp/lumen-novos-arquivos.txt ]; then
+            echo "Arquivos novos que serão adicionados ao Apps Script:"
+            cat /tmp/lumen-novos-arquivos.txt
+          fi
+
+          printf '%s\\n' "{\\"scriptId\\":\\"$SCRIPT_ID\\",\\"rootDir\\":\\".\\"}" > "$STAGE/.clasp.json"
+          echo "Conferência concluída: todos os arquivos remotos estão representados; nenhuma exclusão será feita."
 
       - name: Conferir arquivos que serão enviados
+        working-directory: /tmp/lumen-apps-script
         run: clasp show-file-status
 
       - name: Enviar código ao Apps Script (sem publicar)
+        working-directory: /tmp/lumen-apps-script
         run: clasp push --force
 
   publish:
@@ -101,7 +134,7 @@ jobs:
           test -n "$CLASPRC_JSON_B64" || { echo "O segredo CLASPRC_JSON_B64 não foi configurado no repositório Lumen."; exit 1; }
           printf '%s' "$CLASPRC_JSON_B64" | base64 --decode > "$HOME/.clasprc.json"
           node -e "JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log('Credenciais JSON válidas.')"
-          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
+          printf '%s\\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
 
       - name: Atualizar implantação existente
         env:
@@ -111,10 +144,10 @@ jobs:
           set -euo pipefail
           echo "Atualizando implantação existente do Lumen..."
           RESPOSTA="$(clasp update-deployment "$DEPLOYMENT_ID" --description "$DESCRICAO" 2>&1)" || {
-            printf '%s\n' "$RESPOSTA"
+            printf '%s\\n' "$RESPOSTA"
             exit 1
           }
-          printf '%s\n' "$RESPOSTA"
+          printf '%s\\n' "$RESPOSTA"
           if printf '%s' "$RESPOSTA" | grep -Eiq '"error'[[:space:]]*:|invalid_grant|invalid_rapt|unauthorized|forbidden'; then
             echo "A API do Google retornou uma falha; a publicação não será considerada concluída."
             exit 1

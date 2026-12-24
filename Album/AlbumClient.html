@@ -68,8 +68,17 @@
     const token = localStorage.getItem(PORTAL_SESSION_KEY);
     const grid = document.getElementById('albumCatalogGrid');
     grid.textContent = 'Carregando catálogo…';
-    google.script.run.withSuccessHandler(albumRenderizarCatalogo)
-      .withFailureHandler(function(error) { grid.textContent = mensagemErro(error); })
+    const status = document.getElementById('albumModuleStatus');
+    if (status) status.textContent = 'Atualizando catálogo de figurinhas…';
+    google.script.run.withSuccessHandler(function(items) {
+      albumRenderizarCatalogo(items);
+      if (status) status.textContent = 'Catálogo atualizado. ' + (items || []).length +
+        ((items || []).length === 1 ? ' figurinha disponível.' : ' figurinhas disponíveis.');
+    })
+      .withFailureHandler(function(error) {
+        grid.textContent = mensagemErro(error);
+        if (status) status.textContent = 'Não foi possível atualizar o catálogo: ' + mensagemErro(error);
+      })
       .albumDataListarFigurinhas(token);
   }
 
@@ -180,10 +189,15 @@
   async function albumImprimirFigurinha() {
     const card = document.querySelector('#albumRendererMount .bmm-render-card');
     if (!card) return;
-    try { await document.fonts.ready; window.print(); }
+    const status = document.getElementById('albumModuleStatus');
+    try {
+      status.textContent = 'Preparando a figurinha para impressão…';
+      await document.fonts.ready;
+      window.print();
+      status.textContent = 'Janela de impressão aberta. Escolha a impressora ou “Salvar em PDF”.';
+    }
     catch (error) {
-      document.getElementById('albumModuleStatus').textContent =
-        'Não foi possível preparar a impressão: ' + mensagemErro(error);
+      status.textContent = 'Não foi possível preparar a impressão: ' + mensagemErro(error);
     }
   }
 
@@ -627,7 +641,8 @@
       const message = status.textContent.trim();
       if (!message || message === pendingText) return;
       classificarStatus(message);
-      if (activeButton) restaurarBotao();
+      const pending = status.classList.contains('album-feedback-pending');
+      if (activeButton && !pending) restaurarBotao();
     });
     observer.observe(status, { childList: true, characterData: true, subtree: true });
     classificarStatus(status.textContent);

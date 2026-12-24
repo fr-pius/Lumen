@@ -1,0 +1,10 @@
+# Envia apenas fontes do Apps Script e o manifesto.
+**/**
+!appsscript.json
+!**/*.gs
+!**/*.js
+!**/*.html
+.git/**
+node_modules/**
+# Arquivo estático legado na raiz; não pertence ao projeto Apps Script.
+index.html

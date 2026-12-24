@@ -1,0 +1,83 @@
+name: Publicar Lumen manualmente
+
+on:
+  workflow_dispatch:
+    inputs:
+      descricao:
+        description: "Descrição desta versão"
+        required: true
+        default: "Publicação manual autorizada"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: lumen-apps-script-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar clasp
+        run: npm install --global @google/clasp
+
+      - name: Configurar autenticação e projeto
+        env:
+          CLASPRC_JSON_B64: ${{ secrets.CLASPRC_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$CLASPRC_JSON_B64" || { echo "O segredo CLASPRC_JSON_B64 não foi configurado no repositório Lumen."; exit 1; }
+          printf '%s' "$CLASPRC_JSON_B64" | base64 --decode > "$HOME/.clasprc.json"
+          node -e "JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log('Credenciais JSON válidas.')"
+          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
+
+      - name: Confirmar sincronização bem-sucedida deste commit
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const workflow = ".github/workflows/sincronizar-apps-script.yml";
+            const response = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: workflow,
+              branch: "main",
+              per_page: 100
+            });
+            const run = response.data.workflow_runs.find(item =>
+              item.head_sha === context.sha &&
+              item.status === "completed" &&
+              item.conclusion === "success"
+            );
+            if (!run) {
+              core.setFailed("Não há sincronização bem-sucedida para o commit atual da branch main. Execute primeiro o workflow de sincronização.");
+              return;
+            }
+            core.info("Sincronização confirmada para o commit atual.");
+
+      - name: Atualizar implantação existente
+        env:
+          DESCRICAO: ${{ inputs.descricao }}
+          DEPLOYMENT_ID: "AKfycbwDbDhDbMqtwCGZZGJGdVqnPjFJRnvIh6TGaLx2-swbXa4O65plRk5ZyZX9UJ_HBgU9"
+        run: |
+          set -euo pipefail
+          RESPOSTA="$(clasp update-deployment "$DEPLOYMENT_ID" --description "$DESCRICAO" 2>&1)" || {
+            printf '%s\n' "$RESPOSTA"
+            exit 1
+          }
+          printf '%s\n' "$RESPOSTA"
+          if printf '%s' "$RESPOSTA" | grep -Eiq '"error'[[:space:]]*:|invalid_grant|invalid_rapt|unauthorized|forbidden'; then
+            echo "A API do Google retornou uma falha; a publicação não será considerada concluída."
+            exit 1
+          fi

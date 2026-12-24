@@ -1,0 +1,122 @@
+name: Sincronizar e publicar Lumen
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumen-apps-script-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar clasp
+        run: npm install --global @google/clasp
+
+      - name: Configurar autenticação e projeto
+        env:
+          CLASPRC_JSON_B64: ${{ secrets.CLASPRC_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$CLASPRC_JSON_B64" || { echo "O segredo CLASPRC_JSON_B64 não foi configurado no repositório Lumen."; exit 1; }
+          printf '%s' "$CLASPRC_JSON_B64" | base64 --decode > "$HOME/.clasprc.json"
+          node -e "JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log('Credenciais JSON válidas.')"
+          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
+
+      - name: Conferir o projeto remoto antes de qualquer alteração
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/lumen-remoto
+          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > /tmp/lumen-remoto/.clasp.json
+          (
+            cd /tmp/lumen-remoto
+            clasp pull
+          )
+
+          # Preserva o manifesto remoto caso ele ainda não esteja versionado no GitHub.
+          if [ -f /tmp/lumen-remoto/appsscript.json ] && [ ! -f appsscript.json ]; then
+            cp /tmp/lumen-remoto/appsscript.json ./appsscript.json
+            echo "Manifesto existente preservado a partir do projeto remoto."
+          fi
+
+          find . -type f \( -name '*.gs' -o -name '*.js' -o -name '*.html' \) \
+            ! -path './.git/*' ! -path './node_modules/*' ! -path './index.html' \
+            | sed 's#^./##' | sort > /tmp/lumen-arquivos-locais.txt
+
+          find /tmp/lumen-remoto -type f \( -name '*.gs' -o -name '*.js' -o -name '*.html' \) \
+            | sed 's#^/tmp/lumen-remoto/##' | sort > /tmp/lumen-arquivos-remotos.txt
+
+          if ! diff -u /tmp/lumen-arquivos-remotos.txt /tmp/lumen-arquivos-locais.txt; then
+            echo "::error::Os arquivos do GitHub não correspondem aos arquivos do Apps Script. Nenhum código foi enviado. É necessária uma reconciliação antes da primeira sincronização."
+            exit 1
+          fi
+          echo "Lista de arquivos conferida: não há arquivos remotos sendo removidos nem arquivos locais inesperados."
+
+      - name: Conferir arquivos que serão enviados
+        run: clasp show-file-status
+
+      - name: Enviar código ao Apps Script (sem publicar)
+        run: clasp push --force
+
+  publish:
+    needs: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: lumen-apps-script-publish
+      cancel-in-progress: false
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar clasp
+        run: npm install --global @google/clasp
+
+      - name: Configurar autenticação e projeto
+        env:
+          CLASPRC_JSON_B64: ${{ secrets.CLASPRC_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$CLASPRC_JSON_B64" || { echo "O segredo CLASPRC_JSON_B64 não foi configurado no repositório Lumen."; exit 1; }
+          printf '%s' "$CLASPRC_JSON_B64" | base64 --decode > "$HOME/.clasprc.json"
+          node -e "JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log('Credenciais JSON válidas.')"
+          printf '%s\n' '{"scriptId":"1ANIdvsXd2Lln9EibHcevdCEJTGR1SGt4NUdN2stewHsK91B8wGLPmUBA","rootDir":"."}' > .clasp.json
+
+      - name: Atualizar implantação existente
+        env:
+          DESCRICAO: "Publicação automática após sincronização"
+          DEPLOYMENT_ID: "AKfycbwDbDhDbMqtwCGZZGJGdVqnPjFJRnvIh6TGaLx2-swbXa4O65plRk5ZyZX9UJ_HBgU9"
+        run: |
+          set -euo pipefail
+          echo "Atualizando implantação existente do Lumen..."
+          RESPOSTA="$(clasp update-deployment "$DEPLOYMENT_ID" --description "$DESCRICAO" 2>&1)" || {
+            printf '%s\n' "$RESPOSTA"
+            exit 1
+          }
+          printf '%s\n' "$RESPOSTA"
+          if printf '%s' "$RESPOSTA" | grep -Eiq '"error'[[:space:]]*:|invalid_grant|invalid_rapt|unauthorized|forbidden'; then
+            echo "A API do Google retornou uma falha; a publicação não será considerada concluída."
+            exit 1
+          fi
+          echo "Atualização da implantação concluída sem erros reportados."
